@@ -35,6 +35,7 @@ a{color:var(--acc)}
 #top{position:fixed;left:0;right:0;top:0;padding:calc(var(--safe-t) + 8px) 10px 8px;display:flex;gap:8px;align-items:center;z-index:5;background:linear-gradient(#0b1433ee,#0b143300);pointer-events:none}
 #top>*{pointer-events:auto}
 .brand{font:800 17px "Red Hat Display";letter-spacing:.2px;white-space:nowrap}
+#rSave{white-space:nowrap}
 .brand small{display:block;font:500 11px "Red Hat Text";color:var(--mute)}
 .pill{background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:8px 12px;min-height:40px}
 select.pill{appearance:none;-webkit-appearance:none;padding-right:26px;background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%);background-position:calc(100% - 15px) 17px,calc(100% - 10px) 17px;background-size:5px 5px;background-repeat:no-repeat;font-size:16px}
@@ -82,7 +83,9 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 .legend-l{display:flex;justify-content:space-between;font-size:11px;color:var(--mute)}
 </style>
 <div id="layers" role="dialog" aria-label="Map layers">
-  <h3>Base map</h3>
+  <h3>Language</h3>
+  <select id="lang2" class="pill" style="width:100%;min-height:38px" aria-label="Language"><option value="en">English</option><option value="es">Español</option><option value="ca">Català</option><option value="ja">日本語</option></select>
+  <h3 style="margin-top:12px">Base map</h3>
   <div class="seg" id="baseSeg">
     <button data-b="std" class="on">Topo (GSI)</button><button data-b="photo">Satellite</button><button data-b="otm">OpenTopo</button><button data-b="esri">Esri</button>
   </div>
@@ -115,6 +118,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 #hint{display:none;position:fixed;left:10px;bottom:34px;z-index:4;font-size:12px;color:var(--mute);background:#0b1433d9;border-radius:8px;padding:6px 9px;line-height:1.5}
 #hint b{color:var(--ink);font-weight:600}
 #readout{position:fixed;z-index:4;pointer-events:none;font:600 12px/1.3 "Red Hat Text";background:#0b1433e6;color:#fff;border:1px solid var(--line);border-radius:6px;padding:3px 7px;display:none;white-space:nowrap}
+#rSave{white-space:nowrap}
 .drawing .maplibregl-canvas-container{cursor:crosshair}
 #grab{border:0;background:none;padding:8px 0 2px;display:grid;place-items:center;min-height:22px}
 #grab span{width:44px;height:5px;border-radius:3px;background:var(--line)}
@@ -195,7 +199,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
     <div class="tiny muted" style="margin-top:6px" id="jmaLine"></div>
   </div>
   <p class="tiny muted" id="dbg"></p>
-  <p class="disc">The danger shown here is <b>estimated from weather models and your own observations</b>. It is not an official forecast and can't see buried weak layers. Enter the official JAN rating in Pro to override it.</p>
+  <p class="disc">The danger shown here is estimated from weather models and your own observations. It is not an official forecast and can't see buried weak layers. Enter the official JAN rating in Pro to override it.</p>
 </div>
 
 <style>
@@ -259,7 +263,7 @@ pre.plan{white-space:pre-wrap;background:var(--bg);border-radius:10px;padding:10
     <div class="btns"><button class="btn pri" id="tpCopy">Copy plan</button><a class="btn" href="https://www.mt-compass.com/" target="_blank" rel="noopener" style="text-decoration:none;display:inline-grid;place-items:center">Submit 登山届 (Compass)</a></div>
   </div>
   <div class="card small">
-    <b>Emergency in Japan:</b> 110 police (mountain rescue) · 119 fire / ambulance. Give coordinates from your phone, your party size and injuries.
+    Emergency in Japan: 110 police (mountain rescue) · 119 fire / ambulance. Give coordinates from your phone, your party size and injuries.
   </div>
 </div>
 
@@ -272,10 +276,12 @@ pre.plan{white-space:pre-wrap;background:var(--bg);border-radius:10px;padding:10
 .ovr select{width:100%;margin-top:3px}
 .scroll{overflow-x:auto}
 table.raw{border-collapse:collapse;font-size:12px;white-space:nowrap}
+#rSave{white-space:nowrap}
 table.raw td,table.raw th{padding:3px 6px;border-bottom:1px solid var(--line);text-align:right}
 table.raw th{position:sticky;top:0;background:var(--bg2)}
 </style>
 <div class="pane" id="p-pro">
+  <div class="card"><div class="row" style="min-height:0"><label for="lang" style="font-weight:700">Language</label><select id="lang" class="pill" style="min-height:38px"><option value="en">English</option><option value="es">Español</option><option value="ca">Català</option><option value="ja">日本語</option></select></div></div>
   <div class="card">
     <h3 style="font-size:15px;margin-bottom:6px">Official danger (override)</h3>
     <p class="tiny muted" style="margin:0 0 8px">Copy today's ratings from the JAN bulletin. They replace the estimate everywhere, including route analysis.</p>
@@ -335,7 +341,7 @@ table.raw th{position:sticky;top:0;background:var(--bg2)}
 </style>
 <div id="toast"></div>
 <div id="readout"></div>
-<div id="hint"><b>Two-finger scroll</b> pan · <b>Pinch</b> zoom · <b>Shift + scroll</b> rotate · <b>Option/Alt + scroll</b> tilt · <b>Right-drag</b> tilt · <b>Arrows / + −</b> keys<br><span id="hintDraw"></span><button id="hintX" style="border:0;background:none;color:var(--acc);padding:0;font-size:12px">Hide tips</button></div>
+<div id="hint"><span>Two-finger scroll: pan · Pinch: zoom · Shift + scroll: rotate · Option/Alt + scroll: tilt · Right-drag: tilt · Arrows / + −: move</span><br><span id="hintDraw"></span><button id="hintX" style="border:0;background:none;color:var(--acc);padding:0;font-size:12px">Hide tips</button></div>
 <div id="loadErr"><div><h2>Map library didn't load</h2><p class="muted">Check your connection and reload.</p></div></div>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
@@ -352,7 +358,7 @@ const toast=(m)=>{const t=$('toast');t.textContent=m;t.style.display='block';cle
 const status=(m)=>{$('status').textContent=m||''};
 const D2R=Math.PI/180;
 const fmt=(n,d=0)=>n==null||isNaN(n)?'–':Number(n).toFixed(d);
-const ASP=['N','NE','E','SE','S','SW','W','NW'];
+let ASP=['N','NE','E','SE','S','SW','W','NW'];
 const aspIdx=deg=>Math.round(((deg%360)+360)%360/45)%8;
 const DCOL=['#777','#52b947','#fff200','#f7941e','#ed1c24','#111'];
 const DNAME=['–','Low','Moderate','Considerable','High','Very high'];
@@ -364,9 +370,134 @@ const DADV=['',
  'Avoid all avalanche terrain.'];
 
 /* ---------- settings ---------- */
-const DEF={wheel:'auto',cursorRead:true,hint:true,zone:'asahi',day:0,base:'std',slope:true,risky:false,hill:true,amedas:true,is3d:true,model:'best_match',slopeOp:0.6,slopeMin:27,exag:1.3,demSrc:'auto',grp:'small',spacing:false,override:[0,0,0],probAsp:[],chartBand:0};
+const DEF={lang:null,wheel:'auto',cursorRead:true,hint:true,zone:'asahi',day:0,base:'std',slope:true,risky:false,hill:true,amedas:true,is3d:true,model:'best_match',slopeOp:0.6,slopeMin:27,exag:1.3,demSrc:'auto',grp:'small',spacing:false,override:[0,0,0],probAsp:[],chartBand:0};
 const S=Object.assign({},DEF,ls.get('nadare.s',{}));
 const save=()=>ls.set('nadare.s',S);
+/* ---------- i18n: English key → [Español, Català, 日本語] ---------- */
+const DICT={
+'Now':['Ahora','Ara','現在'],'Tmrw':['Mañana','Demà','明日'],
+'Conditions':['Condiciones','Condicions','状況'],'Route':['Ruta','Ruta','ルート'],'Trip':['Salida','Sortida','山行'],'Pro':['Pro','Pro','詳細'],
+'3D / 2D':['3D / 2D','3D / 2D','3D / 2D'],'Layers':['Capas','Capes','レイヤー'],'Draw route':['Dibujar ruta','Dibuixar ruta','ルートを描く'],'My location':['Mi ubicación','La meva ubicació','現在地'],'Reset view':['Restablecer vista','Restablir vista','表示をリセット'],
+'Language':['Idioma','Idioma','言語'],'Base map':['Mapa base','Mapa base','ベースマップ'],'Topo (GSI)':['Topo (GSI)','Topo (GSI)','地形図 (地理院)'],'Satellite':['Satélite','Satèl·lit','航空写真'],'Overlays':['Capas superpuestas','Capes superposades','オーバーレイ'],
+'Slope angle shading':['Sombreado de pendiente','Ombrejat de pendent','斜度表示'],"Only today's risky aspects":['Solo orientaciones peligrosas hoy','Només orientacions perilloses avui','今日の危険な斜面方位のみ'],'Hillshade':['Relieve sombreado','Relleu ombrejat','陰影起伏'],'Live snow stations (JMA)':['Estaciones de nieve en vivo (JMA)','Estacions de neu en directe (JMA)','積雪観測所 (アメダス)'],
+'Tap the map to add points':['Toca el mapa para añadir puntos','Toca el mapa per afegir punts','地図をタップして点を追加'],'Undo':['Deshacer','Desfés','元に戻す'],'Cancel':['Cancelar','Cancel·la','キャンセル'],'Analyze':['Analizar','Analitza','分析'],
+'{n} points · {d} km':['{n} puntos · {d} km','{n} punts · {d} km','{n} 点 · {d} km'],
+'Loading':['Cargando','Carregant','読込中'],'Loading live data…':['Cargando datos en vivo…','Carregant dades en directe…','ライブデータを読み込み中…'],'Loading snow stations…':['Cargando estaciones de nieve…','Carregant estacions de neu…','積雪観測所を読み込み中…'],
+'Key numbers':['Datos clave','Dades clau','主要データ'],'Likely avalanche problems':['Problemas de aludes probables','Problemes d\'allaus probables','想定される雪崩の種類'],'72-hour weather':['Tiempo 72 horas','Temps 72 hores','72時間の天気'],
+'Bars: snowfall cm/h · Line: temperature °C · Dashed: wind m/s · Vertical line: selected time':['Barras: nevada cm/h · Línea: temperatura °C · Discontinua: viento m/s · Línea vertical: hora elegida','Barres: nevada cm/h · Línia: temperatura °C · Discontínua: vent m/s · Línia vertical: hora triada','棒: 降雪 cm/h · 線: 気温 °C · 破線: 風速 m/s · 縦線: 選択時刻'],
+'Official sources — always read these':['Fuentes oficiales — léelas siempre','Fonts oficials — llegeix-les sempre','公式情報 — 必ず確認を'],
+'Japan Avalanche Network (JAN) — Central Hokkaido bulletin':['Japan Avalanche Network (JAN) — boletín Hokkaido central','Japan Avalanche Network (JAN) — butlletí Hokkaido central','日本雪崩ネットワーク (JAN) — 北海道中央 雪崩情報'],
+'Hokkaido Wilds — guide to Central Hokkaido bulletins':['Hokkaido Wilds — guía de boletines de Hokkaido central','Hokkaido Wilds — guia de butlletins de Hokkaido central','Hokkaido Wilds — 北海道中央の雪崩情報ガイド'],
+'JMA warnings map (なだれ注意報)':['Mapa de avisos JMA (なだれ注意報)','Mapa d\'avisos JMA (なだれ注意報)','気象庁 警報・注意報マップ (なだれ注意報)'],
+"The danger shown here is estimated from weather models and your own observations. It is not an official forecast and can't see buried weak layers. Enter the official JAN rating in Pro to override it.":
+ ['El peligro mostrado se estima con modelos meteorológicos y tus propias observaciones. No es un boletín oficial y no detecta capas débiles enterradas. Introduce el nivel oficial de JAN en Pro para sustituirlo.','El perill que es mostra s\'estima amb models meteorològics i les teves observacions. No és un butlletí oficial i no detecta capes febles enterrades. Introdueix el nivell oficial de JAN a Pro per substituir-lo.','ここに表示される危険度は気象モデルとあなたの観察から推定したものです。公式予報ではなく、埋没した弱層は検出できません。公式のJAN危険度は「詳細」で入力すると上書きされます。'],
+'Low':['Débil','Feble','低い'],'Moderate':['Limitado','Moderat','やや高い'],'Considerable':['Notable','Marcat','高い'],'High':['Fuerte','Fort','非常に高い'],'Very high':['Muy fuerte','Molt fort','極めて高い'],
+'Generally safe conditions. Watch for unstable snow on isolated steep terrain.':['Condiciones generalmente seguras. Atención a nieve inestable en pendientes fuertes aisladas.','Condicions generalment segures. Atenció a la neu inestable en pendents forts aïllats.','概ね安全な状況。孤立した急斜面の不安定な雪に注意。'],
+'Heightened danger on specific terrain. Evaluate snow and terrain carefully.':['Peligro elevado en terreno concreto. Evalúa la nieve y el terreno con cuidado.','Perill elevat en terreny concret. Avalua la neu i el terreny amb cura.','特定の地形で危険が高まっています。積雪と地形を慎重に評価してください。'],
+'Dangerous conditions. Careful snowpack evaluation, cautious route-finding and conservative decisions are essential.':['Condiciones peligrosas. Son esenciales evaluar bien el manto, elegir el itinerario con prudencia y tomar decisiones conservadoras.','Condicions perilloses. Són essencials avaluar bé el mantell, triar l\'itinerari amb prudència i prendre decisions conservadores.','危険な状況。積雪の慎重な評価、慎重なルート選択、保守的な判断が不可欠です。'],
+'Very dangerous. Travel in avalanche terrain is not recommended.':['Muy peligroso. No se recomienda moverse por terreno de aludes.','Molt perillós. No es recomana moure\'s per terreny d\'allaus.','非常に危険。雪崩地形での行動は推奨されません。'],
+'Avoid all avalanche terrain.':['Evita todo terreno de aludes.','Evita tot terreny d\'allaus.','すべての雪崩地形を避けてください。'],
+'Alpine':['Alpino','Alpí','森林限界より上'],'Treeline':['Límite del bosque','Límit del bosc','森林限界'],'Below treeline':['Bajo el bosque','Sota el bosc','森林限界より下'],
+'Upper':['Alto','Alt','上部'],'Mid':['Medio','Mitjà','中部'],'Lower':['Bajo','Baix','下部'],'Above':['Encima','A dalt','上'],'Here':['Aquí','Aquí','現地'],'Below':['Debajo','A sota','下'],
+'official (you entered)':['oficial (introducido)','oficial (introduït)','公式 (入力値)'],'estimated':['estimado','estimat','推定'],
+'right now':['ahora mismo','ara mateix','現在'],'tomorrow morning':['mañana por la mañana','demà al matí','明日の朝'],'in 2 days':['en 2 días','d\'aquí a 2 dies','2日後'],
+'{l} danger {w}':['Peligro {l} {w}','Perill {l} {w}','危険度「{l}」 {w}'],
+'cm new snow 24 h':['cm nieve nueva 24 h','cm neu nova 24 h','cm 24時間新雪'],'cm new snow 72 h':['cm nieve nueva 72 h','cm neu nova 72 h','cm 72時間新雪'],'temperature':['temperatura','temperatura','気温'],
+'m/s max wind (gust {g})':['m/s viento máx. (racha {g})','m/s vent màx. (ratxa {g})','m/s 最大風速 (瞬間 {g})'],'wind from':['viento de','vent de','風向'],'m freezing level':['m cota de congelación','m cota de congelació','m 0℃高度'],
+'{n} cm new snow in 24 h':['{n} cm de nieve nueva en 24 h','{n} cm de neu nova en 24 h','24時間で新雪 {n} cm'],'{n} cm in 72 h':['{n} cm en 72 h','{n} cm en 72 h','72時間で {n} cm'],
+'{n} h of strong wind moving snow':['{n} h de viento fuerte transportando nieve','{n} h de vent fort transportant neu','{n} 時間の強風による雪の移動'],'{n} h of wind loading':['{n} h de carga de viento','{n} h de càrrega de vent','{n} 時間の風による吹き溜まり'],
+'{n} mm rain on snow':['{n} mm de lluvia sobre nieve','{n} mm de pluja sobre neu','雪面への降雨 {n} mm'],'warming to {n} °C':['calentamiento hasta {n} °C','escalfament fins a {n} °C','{n} °Cまで気温上昇'],
+'{n} red flag(s) logged':['{n} señal(es) de alerta registrada(s)','{n} senyal(s) d\'alerta registrat(s)','危険サイン {n} 件を記録'],'JMA avalanche advisory active':['Aviso de aludes JMA activo','Avís d\'allaus JMA actiu','気象庁なだれ注意報 発表中'],
+'Wind-loaded: {a}':['Cargadas por viento: {a}','Carregades pel vent: {a}','風成雪: {a}'],'Visibility {n} m':['Visibilidad {n} m','Visibilitat {n} m','視程 {n} m'],'Sun {a}–{b}':['Sol {a}–{b}','Sol {a}–{b}','日出入 {a}–{b}'],
+'Observed {s}: {d} cm':['Observado {s}: {d} cm','Observat {s}: {d} cm','観測 {s}: {d} cm'],'Quiet weather':['Tiempo tranquilo','Temps tranquil','穏やかな天気'],
+'Storm slab':['Placa de nieve reciente','Placa de neu recent','ストームスラブ'],'Wind slab':['Placa de viento','Placa de vent','ウインドスラブ'],'Wet snow':['Nieve húmeda','Neu humida','湿雪'],'Cornices':['Cornisas','Cornises','雪庇'],'Persistent weak layers (unknown)':['Capas débiles persistentes (desconocido)','Capes febles persistents (desconegut)','持続型弱層 (不明)'],
+"Fresh snow hasn't bonded yet. Most likely during and 1–2 days after heavy snow. Avoid steep open slopes ≥ 30°.":['La nieve reciente aún no se ha consolidado. Más probable durante y 1–2 días después de nevadas fuertes. Evita pendientes abiertas ≥ 30°.','La neu recent encara no s\'ha consolidat. Més probable durant i 1–2 dies després de nevades fortes. Evita pendents oberts ≥ 30°.','新雪がまだ安定していません。大雪の最中と1〜2日後が最も危険。30°以上の開けた急斜面を避けてください。'],
+'Wind has been moving snow onto {a} slopes, below ridges and in gullies. Look for pillows and cracking.':['El viento ha acumulado nieve en laderas {a}, bajo crestas y en canales. Busca almohadillas y grietas.','El vent ha acumulat neu en vessants {a}, sota carenes i en canals. Busca coixins i esquerdes.','風が {a} 斜面、稜線の下、沢筋に雪を運んでいます。吹き溜まりやクラックに注意。'],
+'Warming or rain is weakening the surface. Get off sun-exposed and steep slopes early; watch for roller balls and wet sluffs.':['El calor o la lluvia debilitan la superficie. Sal pronto de laderas soleadas y empinadas; atención a bolas de nieve y purgas húmedas.','La calor o la pluja debiliten la superfície. Surt aviat de vessants assolellats i drets; atenció a boles de neu i purgues humides.','気温上昇や雨で表層が弱くなっています。日当たりの良い急斜面からは早めに離れ、スノーボールや湿雪の表層流に注意。'],
+'Strong winds are building cornices on ridgelines. Give them a wide berth from above and below.':['El viento fuerte forma cornisas en las crestas. Aléjate de ellas por arriba y por abajo.','El vent fort forma cornises a les carenes. Allunya\'t d\'elles per dalt i per baix.','強風で稜線に雪庇が発達しています。上からも下からも十分に距離を取ってください。'],
+"Weather data can't see buried weak layers (facets, surface hoar, crusts). Read the JAN bulletin and dig a pit before committing to big slopes.":['Los datos meteorológicos no ven capas débiles enterradas (facetas, escarcha, costras). Lee el boletín JAN y haz un perfil antes de entrar en laderas grandes.','Les dades meteorològiques no veuen capes febles enterrades (facetes, gebre, crostes). Llegeix el butlletí JAN i fes un perfil abans d\'entrar en vessants grans.','気象データでは埋没弱層（こしもざらめ、表面霜、クラスト）は分かりません。大斜面に入る前にJAN情報を読み、弱層テストを。'],
+'check bulletin':['consulta el boletín','consulta el butlletí','雪崩情報を確認'],
+'JMA なだれ注意報 (avalanche advisory) is ACTIVE for this area.':['El aviso de aludes de JMA (なだれ注意報) está ACTIVO en esta zona.','L\'avís d\'allaus de JMA (なだれ注意報) està ACTIU en aquesta zona.','この地域に気象庁のなだれ注意報が発表中です。'],
+'No JMA avalanche advisory for this area right now.':['Ahora no hay aviso de aludes de JMA en esta zona.','Ara no hi ha avís d\'allaus de JMA en aquesta zona.','現在この地域になだれ注意報はありません。'],
+'JMA warnings feed looks out of date — check the JMA map link above.':['Los datos de avisos de JMA parecen desactualizados — mira el enlace del mapa de JMA.','Les dades d\'avisos de JMA semblen desactualitzades — mira l\'enllaç del mapa de JMA.','気象庁の警報データが古いようです — 上の気象庁マップを確認してください。'],
+"Couldn't reach JMA warnings — check the link above.":['No se pudo acceder a los avisos de JMA — mira el enlace.','No s\'ha pogut accedir als avisos de JMA — mira l\'enllaç.','気象庁の警報を取得できませんでした — 上のリンクを確認してください。'],
+'Plan a route':['Planifica una ruta','Planifica una ruta','ルートを計画'],
+"Draw your line on the 3D map (tap to add points), or import a GPX. You'll get slope angles, aspects, exposure to slopes above you, and a plain-language risk summary for the selected day.":['Dibuja tu línea en el mapa 3D (toca para añadir puntos) o importa un GPX. Verás pendientes, orientaciones, exposición a laderas por encima y un resumen claro del riesgo para el día elegido.','Dibuixa la teva línia al mapa 3D (toca per afegir punts) o importa un GPX. Veuràs pendents, orientacions, exposició a vessants per sobre i un resum clar del risc per al dia triat.','3D地図上でラインを描く（タップで点を追加）か、GPXを読み込みます。斜度、方位、上部斜面への露出、選択日のリスク概要が表示されます。'],
+'Import GPX':['Importar GPX','Importa GPX','GPXを読み込む'],'Saved routes':['Rutas guardadas','Rutes desades','保存したルート'],'None yet.':['Ninguna todavía.','Cap encara.','まだありません。'],
+'Reading terrain…':['Leyendo el terreno…','Llegint el terreny…','地形を読み込み中…'],'Route area too large':['Zona de ruta demasiado grande','Zona de ruta massa gran','ルート範囲が広すぎます'],"Couldn't load elevation data for this area.":['No se pudieron cargar los datos de elevación de esta zona.','No s\'han pogut carregar les dades d\'elevació d\'aquesta zona.','この地域の標高データを読み込めませんでした。'],
+'Terrain only — no forecast loaded':['Solo terreno — sin previsión cargada','Només terreny — sense previsió carregada','地形のみ — 予報未取得'],'Low-angle route, but big avalanches can run far today':['Ruta poco inclinada, pero hoy los aludes grandes pueden llegar lejos','Ruta poc inclinada, però avui les allaus grans poden arribar lluny','緩斜面ルートですが、今日は大きな雪崩が遠くまで到達する可能性があります'],
+'Low-angle route — reasonable choice':['Ruta poco inclinada — elección razonable','Ruta poc inclinada — elecció raonable','緩斜面ルート — 妥当な選択'],'Not recommended for the selected day':['No recomendable para el día elegido','No recomanable per al dia triat','選択日には推奨されません'],
+'Possible with care — specific hazards on route':['Posible con cuidado — peligros concretos en la ruta','Possible amb cura — perills concrets a la ruta','注意すれば可能 — ルート上に特定の危険あり'],'Looks reasonable — still verify on the ground':['Parece razonable — compruébalo igualmente sobre el terreno','Sembla raonable — comprova-ho igualment sobre el terreny','妥当と思われます — 現地で必ず確認を'],
+'Steepest terrain {s}° · {d} km on slopes ≥ 30°':['Pendiente máxima {s}° · {d} km en laderas ≥ 30°','Pendent màxim {s}° · {d} km en vessants ≥ 30°','最大斜度 {s}° · 30°以上の斜面 {d} km'],
+'{p}% of the route sits below slopes ≥ 30° (up to {s}°) — avalanches can reach you from above':['El {p}% de la ruta está bajo laderas ≥ 30° (hasta {s}°) — un alud te puede alcanzar desde arriba','El {p}% de la ruta és sota vessants ≥ 30° (fins a {s}°) — una allau et pot arribar des de dalt','ルートの {p}% が30°以上の斜面の下（最大 {s}°）— 上からの雪崩が届く可能性'],
+"Steep sections face today's problem aspects ({a})":['Tramos empinados orientados a las orientaciones problemáticas de hoy ({a})','Trams drets orientats a les orientacions problemàtiques d\'avui ({a})','急斜面区間が今日の危険方位 ({a}) を向いています'],'all, wet':['todas, húmeda','totes, humida','全方位・湿雪'],
+"At {l} Munter's rule limits slopes to {x}":['Con peligro {l} la regla de Munter limita la pendiente a {x}','Amb perill {l} la regla de Munter limita el pendent a {x}','危険度「{l}」ではムンターの規則で斜度を {x} に制限'],'no avalanche terrain':['ningún terreno de aludes','cap terreny d\'allaus','雪崩地形なし'],
+'Munter residual risk {r} (≤ 1 acceptable)':['Riesgo residual Munter {r} (≤ 1 aceptable)','Risc residual Munter {r} (≤ 1 acceptable)','ムンター残存リスク {r}（1以下で許容）'],'No steep slopes on or above the route.':['No hay laderas empinadas en la ruta ni por encima.','No hi ha vessants drets a la ruta ni per sobre.','ルート上・上部に急斜面はありません。'],
+'Save':['Guardar','Desa','保存'],'Saved':['Guardado','Desat','保存しました'],'km':['km','km','km'],'m up · {d} down':['m subida · {d} bajada','m pujada · {d} baixada','m 登り · {d} 下り'],'m high point':['m punto más alto','m punt més alt','m 最高点'],'max slope':['pendiente máx.','pendent màx.','最大斜度'],
+'terrain (ATES-style)':['terreno (tipo ATES)','terreny (tipus ATES)','地形 (ATES準拠)'],'rough time':['tiempo aprox.','temps aprox.','概算時間'],'Simple':['Simple','Simple','シンプル'],'Challenging':['Exigente','Exigent','チャレンジング'],'Complex':['Complejo','Complex','コンプレックス'],
+'Profile · slope under your track':['Perfil · pendiente bajo tu traza','Perfil · pendent sota la teva traça','断面図 · トラック直下の斜度'],'Drag across the profile to find that point on the map.':['Arrastra sobre el perfil para ver ese punto en el mapa.','Arrossega sobre el perfil per veure aquest punt al mapa.','断面図をなぞると地図上の位置を表示します。'],'red bar = slopes above you':['barra roja = laderas por encima','barra vermella = vessants per sobre','赤線 = 上部に急斜面'],
+'Slope angle along route':['Pendiente a lo largo de la ruta','Pendent al llarg de la ruta','ルート沿いの斜度'],'Key sections ({n})':['Tramos clave ({n})','Trams clau ({n})','重要区間 ({n})'],'No sections on or below slopes ≥ 30°.':['Ningún tramo en o bajo laderas ≥ 30°.','Cap tram en o sota vessants ≥ 30°.','30°以上の斜面上・下の区間はありません。'],
+'Avalanche terrain on the track.':['Terreno de aludes en la traza.','Terreny d\'allaus a la traça.','トラック上に雪崩地形。'],'Slopes up to {s}° above you.':['Laderas de hasta {s}° por encima.','Vessants de fins a {s}° per sobre.','上部に最大 {s}° の斜面。'],'Faces a problem aspect today.':['Orientación problemática hoy.','Orientació problemàtica avui.','今日の危険方位。'],
+'Munter reduction method':['Método de reducción de Munter','Mètode de reducció de Munter','ムンター・リダクション法'],'Danger potential {dp} ({l}) ÷ slope {a} ÷ aspect {b} ÷ group {c} =':['Potencial de peligro {dp} ({l}) ÷ pendiente {a} ÷ orientación {b} ÷ grupo {c} =','Potencial de perill {dp} ({l}) ÷ pendent {a} ÷ orientació {b} ÷ grup {c} =','危険ポテンシャル {dp}（{l}）÷ 斜度 {a} ÷ 方位 {b} ÷ グループ {c} ='],
+"≤ 1 acceptable residual risk. Slope factor from your steepest section; aspect factor only if every steep part avoids the north sector/half or the bulletin's problem aspects; group settings in Pro. Not valid in wet-snow conditions.":['≤ 1 riesgo residual aceptable. Factor de pendiente según tu tramo más empinado; factor de orientación solo si todas las partes empinadas evitan el sector/mitad norte o las orientaciones del boletín; grupo en Pro. No válido con nieve húmeda.','≤ 1 risc residual acceptable. Factor de pendent segons el teu tram més dret; factor d\'orientació només si totes les parts dretes eviten el sector/meitat nord o les orientacions del butlletí; grup a Pro. No vàlid amb neu humida.','1以下で許容残存リスク。斜度係数は最急区間から、方位係数はすべての急斜面が北側セクター／北半分または情報の危険方位を避ける場合のみ。グループは「詳細」で設定。湿雪時は無効。'],
+'Export GPX':['Exportar GPX','Exporta GPX','GPXを書き出す'],'Redraw':['Redibujar','Redibuixa','描き直す'],'Clear':['Borrar','Esborra','消去'],'Open':['Abrir','Obre','開く'],
+"Slopes are measured from 10 m elevation data; small cliffs, gullies and cornices won't show. Always cross-check on the ground.":['Las pendientes se miden con datos de elevación de 10 m; no aparecen pequeños cortados, canales ni cornisas. Compruébalo siempre sobre el terreno.','Els pendents es mesuren amb dades d\'elevació de 10 m; no hi surten petits cingles, canals ni cornises. Comprova-ho sempre sobre el terreny.','斜度は10m標高データから算出。小さな崖、沢、雪庇は反映されません。必ず現地で確認を。'],
+'Add at least 2 points':['Añade al menos 2 puntos','Afegeix almenys 2 punts','2点以上追加してください'],'GPX exported':['GPX exportado','GPX exportat','GPXを書き出しました'],'No track in that file':['No hay traza en ese archivo','No hi ha traça en aquest fitxer','ファイルにトラックがありません'],
+'Red flags you saw today':['Señales de alerta que has visto hoy','Senyals d\'alerta que has vist avui','今日見た危険サイン'],'Each one logged in the last 48 h raises the estimated danger.':['Cada una registrada en las últimas 48 h sube el peligro estimado.','Cada una registrada en les últimes 48 h apuja el perill estimat.','48時間以内に記録したサインは推定危険度を上げます。'],
+'Recent avalanches':['Aludes recientes','Allaus recents','最近の雪崩'],'Shooting cracks':['Grietas que se propagan','Esquerdes que es propaguen','走るクラック'],'Whumpfing (collapse)':['Whumpf (colapso)','Whumpf (col·lapse)','ワッフ音 (崩壊音)'],'Heavy snowfall now':['Nevada intensa ahora','Nevada intensa ara','現在大雪'],'Wind transporting snow':['Viento transportando nieve','Vent transportant neu','風による雪の移動'],'Rapid warming / rain':['Calentamiento rápido / lluvia','Escalfament ràpid / pluja','急な気温上昇 / 雨'],
+'None logged in the last 48 h.':['Nada registrado en las últimas 48 h.','Res registrat en les últimes 48 h.','48時間以内の記録なし。'],'Logged':['Registrado','Registrat','記録しました'],
+'Before you go':['Antes de salir','Abans de sortir','出発前'],
+"Read today's JAN bulletin and JMA warnings":['Lee el boletín JAN y los avisos JMA de hoy','Llegeix el butlletí JAN i els avisos JMA d\'avui','今日のJAN情報と気象庁の警報を確認'],'Transceiver on, batteries > 50%, group check done at the car':['ARVA encendido, pilas > 50%, chequeo de grupo en el coche','ARVA engegat, piles > 50%, comprovació de grup al cotxe','ビーコンON・電池50%以上・車でグループチェック済み'],
+'Shovel, probe, (airbag) for everyone':['Pala, sonda (y airbag) para todos','Pala, sonda (i airbag) per a tothom','全員がショベル・プローブ（エアバッグ）を携行'],'First aid, repair kit, headlamp, spare layers, food & hot drink':['Botiquín, kit de reparación, frontal, ropa de repuesto, comida y bebida caliente','Farmaciola, kit de reparació, frontal, roba de recanvi, menjar i beguda calenta','救急セット・修理キット・ヘッドランプ・予備の防寒着・食料と温かい飲み物'],
+'Phone charged + offline map / GPX loaded':['Móvil cargado + mapa offline / GPX cargado','Mòbil carregat + mapa offline / GPX carregat','スマホ充電済み＋オフライン地図／GPX'],'Trip plan left with someone; 登山届 submitted':['Plan dejado a alguien; 登山届 enviado','Pla deixat a algú; 登山届 enviat','山行計画を誰かに渡し、登山届を提出'],
+'Turnaround time agreed (well before sunset)':['Hora de vuelta acordada (bastante antes del anochecer)','Hora de tornada acordada (força abans de la posta)','引き返し時刻を決めた（日没よりかなり前）'],'Agreed which slopes are off-limits today and why':['Acordado qué laderas evitar hoy y por qué','Acordat quins vessants evitar avui i per què','今日避ける斜面とその理由を共有'],
+'Plan for one at a time on steep slopes; safe spots identified':['Plan de uno en uno en laderas empinadas; zonas seguras identificadas','Pla d\'un en un en vessants drets; zones segures identificades','急斜面は一人ずつ、安全地帯を確認'],"Group talked about goals, fitness and anyone's concerns":['El grupo habló de objetivos, forma física y preocupaciones','El grup ha parlat d\'objectius, forma física i preocupacions','目標・体力・不安についてグループで話し合った'],
+'Trip plan to leave with someone':['Plan de salida para dejar a alguien','Pla de sortida per deixar a algú','家族・知人に渡す山行計画'],'Party names':['Participantes','Participants','メンバー'],'Car / start':['Coche / inicio','Cotxe / inici','車 / 出発地'],'Start time':['Hora de inicio','Hora d\'inici','出発時刻'],'Back by':['Vuelta antes de','Tornada abans de','下山予定'],
+'Contact if overdue':['Contacto si hay retraso','Contacte si hi ha retard','遅延時の連絡先'],'Names':['Nombres','Noms','名前'],'Car, parking':['Coche, parking','Cotxe, aparcament','車・駐車場'],'Name and phone':['Nombre y teléfono','Nom i telèfon','名前と電話番号'],
+'Copy plan':['Copiar plan','Copia el pla','計画をコピー'],'Copied':['Copiado','Copiat','コピーしました'],'Select the text to copy':['Selecciona el texto para copiar','Selecciona el text per copiar','テキストを選択してコピー'],'Submit 登山届 (Compass)':['Enviar 登山届 (Compass)','Envia 登山届 (Compass)','登山届を提出 (コンパス)'],
+'Emergency in Japan: 110 police (mountain rescue) · 119 fire / ambulance. Give coordinates from your phone, your party size and injuries.':['Emergencias en Japón: 110 policía (rescate de montaña) · 119 bomberos / ambulancia. Da las coordenadas del móvil, cuántos sois y los heridos.','Emergències al Japó: 110 policia (rescat de muntanya) · 119 bombers / ambulància. Dona les coordenades del mòbil, quants sou i els ferits.','日本の緊急通報: 110 警察（山岳救助）· 119 消防／救急。スマホの座標、人数、けがの状況を伝えてください。'],
+'TRIP PLAN':['PLAN DE SALIDA','PLA DE SORTIDA','山行計画'],'Area':['Zona','Zona','エリア'],'Start point':['Punto de inicio','Punt d\'inici','出発地点'],'Party':['Grupo','Grup','メンバー'],'Start':['Inicio','Inici','出発'],'Avalanche danger':['Peligro de aludes','Perill d\'allaus','雪崩危険度'],
+'official':['oficial','oficial','公式'],'estimate':['estimación','estimació','推定'],'If not back 2 h after {t}: call 110 (police mountain rescue).':['Si no hemos vuelto 2 h después de las {t}: llamar al 110 (rescate de montaña).','Si no hem tornat 2 h després de les {t}: truca al 110 (rescat de muntanya).','{t} の2時間後までに戻らなければ110番（警察山岳救助）へ。'],'return time':['hora de vuelta','hora de tornada','下山予定時刻'],'Contact':['Contacto','Contacte','連絡先'],
+'Official danger (override)':['Peligro oficial (sustituir)','Perill oficial (substituir)','公式危険度（上書き）'],"Copy today's ratings from the JAN bulletin. They replace the estimate everywhere, including route analysis.":['Copia los niveles de hoy del boletín JAN. Sustituyen la estimación en todo, incluido el análisis de ruta.','Copia els nivells d\'avui del butlletí JAN. Substitueixen l\'estimació a tot arreu, inclosa l\'anàlisi de ruta.','JAN情報の今日の危険度を入力。ルート分析を含めすべての推定を置き換えます。'],
+'Problem aspects from bulletin (empty = use wind-loaded aspects)':['Orientaciones problemáticas del boletín (vacío = usar las cargadas por viento)','Orientacions problemàtiques del butlletí (buit = fer servir les carregades pel vent)','情報の危険方位（空欄＝風成雪の方位を使用）'],'Estimate':['Estimación','Estimació','推定'],
+'Forecast':['Previsión','Previsió','予報'],'Weather model':['Modelo meteorológico','Model meteorològic','気象モデル'],'Best match':['Mejor ajuste','Millor ajust','自動選択'],'JMA (Japan)':['JMA (Japón)','JMA (Japó)','気象庁 (日本)'],'Forecast at map centre':['Previsión en el centro del mapa','Previsió al centre del mapa','地図中心の予報'],'Refresh data':['Actualizar datos','Actualitza dades','データ更新'],'Forecast for map centre':['Previsión para el centro del mapa','Previsió per al centre del mapa','地図中心の予報に切替'],
+'Terrain & shading':['Terreno y sombreado','Terreny i ombrejat','地形と斜度表示'],'Shading opacity':['Opacidad del sombreado','Opacitat de l\'ombrejat','斜度表示の不透明度'],'Shade from':['Sombrear desde','Ombrejar des de','表示する斜度'],'3D exaggeration':['Exageración 3D','Exageració 3D','3D強調'],'Elevation data':['Datos de elevación','Dades d\'elevació','標高データ'],
+'GSI 10 m → AWS fallback':['GSI 10 m → AWS de respaldo','GSI 10 m → AWS de reserva','地理院10m → AWS予備'],'GSI 10 m only':['Solo GSI 10 m','Només GSI 10 m','地理院10mのみ'],
+'Desktop controls':['Controles de escritorio','Controls d\'escriptori','PC操作'],'Scroll / trackpad':['Scroll / trackpad','Desplaçament / trackpad','スクロール / トラックパッド'],'Auto-detect':['Detección automática','Detecció automàtica','自動検出'],'Trackpad: scroll pans, pinch zooms':['Trackpad: deslizar mueve, pellizcar hace zoom','Trackpad: lliscar mou, pessigar fa zoom','トラックパッド: スクロールで移動、ピンチでズーム'],'Mouse wheel: scroll zooms':['Ratón: la rueda hace zoom','Ratolí: la roda fa zoom','マウス: ホイールでズーム'],
+'Slope readout under cursor':['Lectura de pendiente bajo el cursor','Lectura de pendent sota el cursor','カーソル位置の斜度表示'],
+'Group (for Munter reduction method)':['Grupo (para el método de Munter)','Grup (per al mètode de Munter)','グループ（ムンター法用）'],'Group':['Grupo','Grup','グループ'],'Solo / no spacing':['Solo / sin distancias','Sol / sense distàncies','単独 / 間隔なし'],'2–4 people':['2–4 personas','2–4 persones','2〜4人'],'5+ people':['5+ personas','5+ persones','5人以上'],'Keep 10 m spacing on ascent':['Mantener 10 m de distancia en la subida','Mantenir 10 m de distància a la pujada','登りで10m間隔を保つ'],
+'Raw hourly data':['Datos horarios en bruto','Dades horàries en brut','毎時の生データ'],'Show':['Mostrar','Mostra','表示'],'Hide':['Ocultar','Amaga','隠す'],'Time':['Hora','Hora','時刻'],'Snow cm':['Nieve cm','Neu cm','降雪 cm'],'Rain mm':['Lluvia mm','Pluja mm','雨 mm'],'Wind':['Viento','Vent','風速'],'Gust':['Racha','Ratxa','瞬間'],'Dir':['Dir','Dir','風向'],'FL m':['Cota 0° m','Cota 0° m','0℃高度 m'],'Cloud%':['Nubes%','Núvols%','雲量%'],
+'How the estimate works':['Cómo funciona la estimación','Com funciona l\'estimació','推定の仕組み'],
+'Points add up from: new snow 24 h (15/30/50 cm), new snow 72 h (40/80 cm), hours of wind ≥ 7 m/s while snow is available (wind slabs on the lee side), rain on snow, warming above 0 °C, an active JMA なだれ注意報, and red flags you logged. 0 → Low, 1–2 → Moderate, 3–4 → Considerable, 5–6 → High, 7+ → Very high. Route risk uses slope angle from 10 m elevation data, Munter\'s reduction method and an ATES-style terrain class.':
+ ['Se suman puntos por: nieve nueva 24 h (15/30/50 cm), nieve nueva 72 h (40/80 cm), horas de viento ≥ 7 m/s con nieve disponible (placas a sotavento), lluvia sobre nieve, calentamiento sobre 0 °C, un なだれ注意報 de JMA activo y las señales de alerta registradas. 0 → Débil, 1–2 → Limitado, 3–4 → Notable, 5–6 → Fuerte, 7+ → Muy fuerte. El riesgo de ruta usa la pendiente de datos de 10 m, el método de reducción de Munter y una clase de terreno tipo ATES.','Se sumen punts per: neu nova 24 h (15/30/50 cm), neu nova 72 h (40/80 cm), hores de vent ≥ 7 m/s amb neu disponible (plaques a sotavent), pluja sobre neu, escalfament per sobre de 0 °C, un なだれ注意報 de JMA actiu i els senyals d\'alerta registrats. 0 → Feble, 1–2 → Moderat, 3–4 → Marcat, 5–6 → Fort, 7+ → Molt fort. El risc de ruta fa servir el pendent de dades de 10 m, el mètode de reducció de Munter i una classe de terreny tipus ATES.','点数の加算: 24時間新雪（15/30/50cm）、72時間新雪（40/80cm）、雪がある状態での風速7m/s以上の時間（風下のウインドスラブ）、雪面への降雨、0°C以上への気温上昇、気象庁なだれ注意報、記録した危険サイン。0→低い、1–2→やや高い、3–4→高い、5–6→非常に高い、7以上→極めて高い。ルートのリスクは10m標高データの斜度、ムンター法、ATES準拠の地形区分で評価します。'],
+'Data: Open-Meteo (forecast), JMA AMeDAS & warnings, GSI 国土地理院 tiles & DEM, AWS Terrain Tiles, OpenTopoMap, Esri.':['Datos: Open-Meteo (previsión), JMA AMeDAS y avisos, teselas y MDE de GSI 国土地理院, AWS Terrain Tiles, OpenTopoMap, Esri.','Dades: Open-Meteo (previsió), JMA AMeDAS i avisos, teselles i MDE de GSI 国土地理院, AWS Terrain Tiles, OpenTopoMap, Esri.','データ: Open-Meteo（予報）、気象庁アメダス・警報、国土地理院タイル・DEM、AWS Terrain Tiles、OpenTopoMap、Esri'],
+'Reset all settings':['Restablecer ajustes','Restableix la configuració','設定をリセット'],
+'Two-finger scroll: pan · Pinch: zoom · Shift + scroll: rotate · Option/Alt + scroll: tilt · Right-drag: tilt · Arrows / + −: move':['Dos dedos: mover · Pellizcar: zoom · Mayús + scroll: girar · Opción/Alt + scroll: inclinar · Arrastre derecho: inclinar · Flechas / + −: mover','Dos dits: moure · Pessigar: zoom · Maj + desplaçament: girar · Opció/Alt + desplaçament: inclinar · Arrossegar amb el dret: inclinar · Fletxes / + −: moure','2本指スクロール: 移動 · ピンチ: ズーム · Shift＋スクロール: 回転 · Option/Alt＋スクロール: 傾き · 右ドラッグ: 傾き · 矢印 / + −: 移動'],
+'Hide tips':['Ocultar consejos','Amaga els consells','ヒントを隠す'],'Drawing: click to add · Backspace undo · Enter analyze · Esc cancel':['Dibujando: clic para añadir · Retroceso deshacer · Intro analizar · Esc cancelar','Dibuixant: clic per afegir · Retrocés desfer · Retorn analitzar · Esc cancel·lar','描画中: クリックで追加 · Backspaceで取消 · Enterで分析 · Escで中止'],
+'risky aspect':['orientación peligrosa','orientació perillosa','危険方位'],'Collapse / expand panel':['Plegar / desplegar panel','Plegar / desplegar el tauler','パネルの開閉'],
+'Weather forecast unavailable — check connection':['Previsión no disponible — revisa la conexión','Previsió no disponible — revisa la connexió','予報を取得できません — 接続を確認'],"Couldn't load the forecast":['No se pudo cargar la previsión','No s\'ha pogut carregar la previsió','予報を読み込めませんでした'],
+'Location not available':['Ubicación no disponible','Ubicació no disponible','位置情報が使えません'],'Location permission denied':['Permiso de ubicación denegado','Permís d\'ubicació denegat','位置情報の許可がありません'],'Elevation tiles failed to load':['No se cargaron las teselas de elevación','No s\'han carregat les teselles d\'elevació','標高タイルの読み込みに失敗'],
+"Map library didn't load":['La librería del mapa no se cargó','La llibreria del mapa no s\'ha carregat','地図ライブラリを読み込めませんでした'],'Check your connection and reload.':['Revisa la conexión y recarga.','Revisa la connexió i recarrega.','接続を確認して再読み込みしてください。'],
+'3D map needs WebGL, which this browser has turned off. The data panels still work.':['El mapa 3D necesita WebGL, que este navegador tiene desactivado. Los paneles de datos siguen funcionando.','El mapa 3D necessita WebGL, que aquest navegador té desactivat. Els taulers de dades continuen funcionant.','3D地図にはWebGLが必要ですが、このブラウザでは無効です。データパネルは使えます。']
+};
+const ASPL={en:['N','NE','E','SE','S','SW','W','NW'],es:['N','NE','E','SE','S','SO','O','NO'],ca:['N','NE','E','SE','S','SO','O','NO'],ja:['北','北東','東','南東','南','南西','西','北西']};
+const LI={es:0,ca:1,ja:2};
+let LANG='en';
+function t(k,v){let s=k;const r=DICT[k];if(r&&LANG!=='en'&&r[LI[LANG]]!=null)s=r[LI[LANG]];if(v)s=s.replace(/\{(\w+)\}/g,(m,n)=>v[n]!=null?v[n]:m);return s}
+/* translate static/dynamic DOM text that exactly matches a key */
+const TR_SKIP=new Set(['SCRIPT','STYLE','PRE','TEXTAREA']);
+function trTextNode(n){const cur=n.nodeValue;let orig=(n.__tr!==undefined&&cur===n.__tr)?n.__o:cur;const k=orig.trim();if(!k){return}
+  const out=DICT[k]?orig.replace(k,t(k)):orig;n.__o=orig;n.__tr=out;if(cur!==out)n.nodeValue=out}
+function trAttrs(el){for(const a of ['title','aria-label','placeholder']){if(!el.hasAttribute||!el.hasAttribute(a))continue;const key='o'+a.replace('-','');const cur=el.getAttribute(a);
+  let orig=(el.dataset[key+'t']===cur&&el.dataset[key]!==undefined)?el.dataset[key]:cur;if(!DICT[orig.trim()])continue;const out=t(orig.trim());el.dataset[key]=orig;el.dataset[key+'t']=out;if(cur!==out)el.setAttribute(a,out)}}
+function trTree(root){if(root.nodeType===3){if(!root.parentNode||TR_SKIP.has(root.parentNode.nodeName))return;trTextNode(root);return}
+  if(root.nodeType!==1||TR_SKIP.has(root.nodeName))return;trAttrs(root);const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT,{acceptNode:n=>n.nodeType===1&&TR_SKIP.has(n.nodeName)?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
+  let n;while(n=w.nextNode()){if(n.nodeType===3)trTextNode(n);else trAttrs(n)}}
+let trBusy=false;
+const trObs=new MutationObserver(ms=>{if(trBusy)return;trBusy=true;try{for(const m of ms){if(m.type==='characterData')trTree(m.target);else if(m.type==='attributes')trAttrs(m.target);else m.addedNodes.forEach(trTree)}}finally{trBusy=false}});
+
+{const nl=(navigator.language||'en').slice(0,2);LANG=S.lang||(['es','ca','ja'].includes(nl)?nl:'en');ASP=ASPL[LANG];document.documentElement.lang=LANG}
+
 
 /* ---------- zones (Central Hokkaido / Daisetsuzan) ---------- */
 const ZONES=[
@@ -509,10 +640,10 @@ let gz=null;if(MAPOK){const cc=map.getCanvasContainer();
   cc.addEventListener('gestureend',e=>{e.preventDefault();gz=null})}
 /* cursor slope readout (desktop) */
 let roT=0;if(MAPOK)map.on('mousemove',e=>{const ro=$('readout');if(!S.cursorRead||!matchMedia('(pointer:fine)').matches){ro.style.display='none';return}
-  const now=performance.now();if(now-roT<40)return;roT=now;const {lng,lat}=e.lngLat,t=tileOf(lng,lat),key=`${S.demSrc}/${DEMZ}/${t.x}/${t.y}`;
-  const p=demCache.get(key);if(!p||!p.v){if(map.getZoom()>=10)getDEM(DEMZ,t.x,t.y).catch(()=>{});ro.style.display='none';return}
+  const now=performance.now();if(now-roT<40)return;roT=now;const {lng,lat}=e.lngLat,tt=tileOf(lng,lat),key=`${S.demSrc}/${DEMZ}/${tt.x}/${tt.y}`;
+  const p=demCache.get(key);if(!p||!p.v){if(map.getZoom()>=10)getDEM(DEMZ,tt.x,tt.y).catch(()=>{});ro.style.display='none';return}
   const el=elevSync(lng,lat),[sl,as]=slopeSync(lng,lat);if(isNaN(el)){ro.style.display='none';return}
-  ro.textContent=`${fmt(el)} m · ${fmt(sl)}° ${ASP[aspIdx(as)]}${riskyAsp[aspIdx(as)]&&sl>=30&&A.length?' · risky aspect':''}`;
+  ro.textContent=`${fmt(el)} m · ${fmt(sl)}° ${ASP[aspIdx(as)]}${riskyAsp[aspIdx(as)]&&sl>=30&&A.length?' · '+t('risky aspect'):''}`;
   ro.style.display='block';ro.style.left=(e.originalEvent.clientX+14)+'px';ro.style.top=(e.originalEvent.clientY+14)+'px'});
 if(MAPOK)map.getCanvasContainer().addEventListener('mouseleave',()=>{$('readout').style.display='none'});
 map.on('load',()=>{ if(S.is3d) map.setTerrain({source:'dem',exaggeration:+S.exag}); drawLegend(); });
@@ -581,15 +712,15 @@ function assess(bi,T){
   const maxW=Math.max(...i24.map(i=>w.W[i])),maxG=Math.max(...i24.map(i=>w.G[i]));
   const fl=w.FL[Math.max(0,iNow)],vis=w.V?w.V[Math.max(0,iNow)]:null;
   let s=0;const why=[];
-  if(hn24>=50){s+=3;why.push(`${fmt(hn24)} cm new snow in 24 h`)}else if(hn24>=30){s+=2;why.push(`${fmt(hn24)} cm new snow in 24 h`)}else if(hn24>=15){s+=1;why.push(`${fmt(hn24)} cm new snow in 24 h`)}
-  if(hn72>=80){s+=2;why.push(`${fmt(hn72)} cm in 72 h`)}else if(hn72>=40){s+=1;why.push(`${fmt(hn72)} cm in 72 h`)}
-  if(wlHrs>=6){s+=2;why.push(`${wlHrs} h of strong wind moving snow`)}else if(wlHrs>=3){s+=1;why.push(`${wlHrs} h of wind loading`)}
-  if(rain24>=2){s+=2;why.push(`${fmt(rain24,1)} mm rain on snow`)}
-  if(tmax>1&&(hn72>=10||rain24>0)){s+=1;why.push(`warming to ${fmt(tmax,1)} °C`)}
-  const fl48=flags.filter(f=>T-f.t<48*3.6e6&&f.t<=T+3.6e6);if(fl48.length){s+=Math.min(2,fl48.length);why.push(`${fl48.length} red flag${fl48.length>1?'s':''} logged`)}
+  {const w=()=>why.push(t('{n} cm new snow in 24 h',{n:fmt(hn24)}));if(hn24>=50){s+=3;w()}else if(hn24>=30){s+=2;w()}else if(hn24>=15){s+=1;w()}}
+  if(hn72>=80){s+=2;why.push(t('{n} cm in 72 h',{n:fmt(hn72)}))}else if(hn72>=40){s+=1;why.push(t('{n} cm in 72 h',{n:fmt(hn72)}))}
+  if(wlHrs>=6){s+=2;why.push(t('{n} h of strong wind moving snow',{n:wlHrs}))}else if(wlHrs>=3){s+=1;why.push(t('{n} h of wind loading',{n:wlHrs}))}
+  if(rain24>=2){s+=2;why.push(t('{n} mm rain on snow',{n:fmt(rain24,1)}))}
+  if(tmax>1&&(hn72>=10||rain24>0)){s+=1;why.push(t('warming to {n} °C',{n:fmt(tmax,1)}))}
+  const fl48=flags.filter(f=>T-f.t<48*3.6e6&&f.t<=T+3.6e6);if(fl48.length){s+=Math.min(2,fl48.length);why.push(t('{n} red flag(s) logged',{n:fl48.length}))}
   let lvl=s<=0?1:s<=2?2:s<=4?3:s<=6?4:5;
   const jma=JMA&&JMA.fresh&&zone().towns.some(c=>(JMA.active[c]||[]).includes('22'));
-  if(jma&&S.day===0){const m=bi===2?2:3;if(lvl<m){lvl=m}why.push('JMA avalanche advisory active')}
+  if(jma&&S.day===0){const m=bi===2?2:3;if(lvl<m){lvl=m}why.push(t('JMA avalanche advisory active'))}
   const est=lvl;const ov=+S.override[bi]||0;if(ov)lvl=ov;
   const lee=wdir==null?[]:[-1,0,1].map(o=>(aspIdx(wdir+180)+o+8)%8);
   return {lvl,est,ov:!!ov,s,why,hn24,hn72,rain24,wlHrs,wdir,lee,tmax,tmin,tNow,maxW,maxG,fl,vis,jma};
@@ -608,38 +739,38 @@ function renderCond(){
   const z=zone();if(!A.length||!A[0]){return}
   const top=Math.max(...A.map(a=>a.lvl));
   $('dBig').style.background=DCOL[top];$('dBig').style.color=top>=4?'#fff':'#111';
-  $('dBig').innerHTML=`<div><b>${top}</b><span>${DNAME[top]}</span></div>`;
-  $('dBands').innerHTML=A.map((a,i)=>`<div class="band"><i style="background:${DCOL[a.lvl]};color:${a.lvl>=4?'#fff':'#111'}">${a.lvl}</i><div>${esc(z.bandNames[i])} <small>${z.bands[i]} m</small><br><small>${DNAME[a.lvl]}${a.ov?' · official (you entered)':' · estimated'}</small></div></div>`).join('');
-  const T=new Date(refTime()+9*3.6e6);const when=S.day===0?'right now':(S.day===1?'tomorrow morning':'in 2 days')+` (${T.getUTCMonth()+1}/${T.getUTCDate()})`;
-  $('dVerdict').textContent=`${DNAME[top]} danger ${when}`;
-  $('dSub').textContent=DADV[top];
+  $('dBig').innerHTML=`<div><b>${top}</b><span>${t(DNAME[top])}</span></div>`;
+  $('dBands').innerHTML=A.map((a,i)=>`<div class="band"><i style="background:${DCOL[a.lvl]};color:${a.lvl>=4?'#fff':'#111'}">${a.lvl}</i><div>${esc(t(z.bandNames[i]))} <small>${z.bands[i]} m</small><br><small>${t(DNAME[a.lvl])} · ${a.ov?t('official (you entered)'):t('estimated')}</small></div></div>`).join('');
+  const T=new Date(refTime()+9*3.6e6);const when=S.day===0?t('right now'):(S.day===1?t('tomorrow morning'):t('in 2 days'))+` (${T.getUTCMonth()+1}/${T.getUTCDate()})`;
+  $('dVerdict').textContent=t('{l} danger {w}',{l:t(DNAME[top]),w:when});
+  $('dSub').textContent=t(DADV[top]);
   const bi=+S.chartBand||0,a=A[bi];
-  $('kvBand').textContent=`· ${z.bandNames[bi]} ${z.bands[bi]} m`;
+  $('kvBand').textContent=`· ${t(z.bandNames[bi])} ${z.bands[bi]} m`;
   const leeTxt=a.lee.length?a.lee.map(i=>ASP[i]).join(' '):'–';
-  $('kv').innerHTML=[[fmt(a.hn24),'cm new snow 24 h'],[fmt(a.hn72),'cm new snow 72 h'],[fmt(a.tNow,1)+'°','temperature'],[fmt(a.maxW,0),`m/s max wind (gust ${fmt(a.maxG,0)})`],[a.wdir==null?'–':ASP[aspIdx(a.wdir)],'wind from'],[fmt(a.fl,0),'m freezing level']].map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
+  $('kv').innerHTML=[[fmt(a.hn24),'cm new snow 24 h'],[fmt(a.hn72),'cm new snow 72 h'],[fmt(a.tNow,1)+'°','temperature'],[fmt(a.maxW,0),t('m/s max wind (gust {g})',{g:fmt(a.maxG,0)})],[a.wdir==null?'–':ASP[aspIdx(a.wdir)],'wind from'],[fmt(a.fl,0),'m freezing level']].map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
   const day=WX[0].daily,di=Math.max(0,day.time.indexOf(new Date(refTime()+9*3.6e6).toISOString().slice(0,10)));
   const chips=[...a.why.map(w=>`<span class="chip hot">${esc(w)}</span>`),
-    a.lee.length?`<span class="chip">Wind-loaded: ${leeTxt}</span>`:'',
-    a.vis!=null&&a.vis<1000?`<span class="chip hot">Visibility ${fmt(a.vis)} m</span>`:'',
-    day.sunrise?`<span class="chip">Sun ${esc(day.sunrise[di].slice(11))}–${esc(day.sunset[di].slice(11))}</span>`:''];
-  const near=nearestAmedas(z.c);if(near)chips.push(`<span class="chip">Observed ${esc(near.name)}: ${fmt(near.snow)} cm${near.s24!=null?', +'+fmt(near.s24)+'/24h':''}</span>`);
-  $('chips').innerHTML=chips.join('')||'<span class="chip">Quiet weather</span>';
+    a.lee.length?`<span class="chip">${esc(t('Wind-loaded: {a}',{a:leeTxt}))}</span>`:'',
+    a.vis!=null&&a.vis<1000?`<span class="chip hot">${esc(t('Visibility {n} m',{n:fmt(a.vis)}))}</span>`:'',
+    day.sunrise?`<span class="chip">${esc(t('Sun {a}–{b}',{a:day.sunrise[di].slice(11),b:day.sunset[di].slice(11)}))}</span>`:''];
+  const near=nearestAmedas(z.c);if(near)chips.push(`<span class="chip">${esc(t('Observed {s}: {d} cm',{s:near.name,d:fmt(near.snow)}))}${near.s24!=null?', +'+fmt(near.s24)+'/24h':''}</span>`);
+  $('chips').innerHTML=chips.join('')||`<span class="chip">${t('Quiet weather')}</span>`;
   /* problems */
-  const P=[];const bn=k=>A.map((x,i)=>k(x)?z.bandNames[i]:null).filter(Boolean).join(', ');
+  const P=[];const bn=k=>A.map((x,i)=>k(x)?t(z.bandNames[i]):null).filter(Boolean).join(', ');
   if(A.some(x=>x.hn24>=20||x.hn72>=40))P.push(['Storm slab','Fresh snow hasn\'t bonded yet. Most likely during and 1–2 days after heavy snow. Avoid steep open slopes ≥ 30°.',new Array(8).fill(true),bn(x=>x.hn24>=20||x.hn72>=40)]);
-  if(A.some(x=>x.wlHrs>=3)){const on=new Array(8).fill(false);A.forEach(x=>x.lee.forEach(i=>on[i]=true));P.push(['Wind slab',`Wind has been moving snow onto ${[...on].map((v,i)=>v?ASP[i]:null).filter(Boolean).join(', ')} slopes, below ridges and in gullies. Look for pillows and cracking.`,on,bn(x=>x.wlHrs>=3)])}
+  if(A.some(x=>x.wlHrs>=3)){const on=new Array(8).fill(false);A.forEach(x=>x.lee.forEach(i=>on[i]=true));P.push(['Wind slab',t('Wind has been moving snow onto {a} slopes, below ridges and in gullies. Look for pillows and cracking.',{a:[...on].map((v,i)=>v?ASP[i]:null).filter(Boolean).join(', ')}),on,bn(x=>x.wlHrs>=3)])}
   if(A.some(x=>x.rain24>=2||x.tmax>1)){const on=new Array(8).fill(false);[3,4,5,2,6].forEach(i=>on[i]=true);if(A.some(x=>x.rain24>=2))on.fill(true);P.push(['Wet snow','Warming or rain is weakening the surface. Get off sun-exposed and steep slopes early; watch for roller balls and wet sluffs.',on,bn(x=>x.rain24>=2||x.tmax>1)])}
-  if(A[0].wlHrs>=6)P.push(['Cornices','Strong winds are building cornices on ridgelines. Give them a wide berth from above and below.',new Array(8).fill(false).map((_,i)=>A[0].lee.includes(i)),z.bandNames[0]]);
+  if(A[0].wlHrs>=6)P.push(['Cornices','Strong winds are building cornices on ridgelines. Give them a wide berth from above and below.',new Array(8).fill(false).map((_,i)=>A[0].lee.includes(i)),t(z.bandNames[0])]);
   P.push(['Persistent weak layers (unknown)','Weather data can\'t see buried weak layers (facets, surface hoar, crusts). Read the JAN bulletin and dig a pit before committing to big slopes.',new Array(8).fill(false),'check bulletin']);
-  $('probs').innerHTML=P.map(p=>`<div class="prob">${rose(p[2])}<div><b>${esc(p[0])}</b><span class="tiny muted">${esc(p[3])}</span><div class="small">${esc(p[1])}</div></div></div>`).join('');
+  $('probs').innerHTML=P.map(p=>`<div class="prob">${rose(p[2])}<div><b>${esc(t(p[0]))}</b><span class="tiny muted">${esc(t(p[3]))}</span><div class="small">${esc(t(p[1]))}</div></div></div>`).join('');
   /* jma line */
-  $('jmaLine').textContent=JMA?(JMA.fresh?(A.some(x=>x.jma)?'JMA なだれ注意報 (avalanche advisory) is ACTIVE for this area.':'No JMA avalanche advisory for this area right now.'):'JMA warnings feed looks out of date — check the JMA map link above.'):'Couldn\'t reach JMA warnings — check the link above.';
+  $('jmaLine').textContent=t(JMA?(JMA.fresh?(A.some(x=>x.jma)?'JMA なだれ注意報 (avalanche advisory) is ACTIVE for this area.':'No JMA avalanche advisory for this area right now.'):'JMA warnings feed looks out of date — check the JMA map link above.'):'Couldn\'t reach JMA warnings — check the link above.');
   drawChart();drawZoneMarkers();renderRaw();
 }
 function nearestAmedas(c){if(!AMD)return null;let b=null,bd=1e9;AMD.st.forEach(s=>{if(s.snow==null)return;const d=hav(c,[s.lon,s.lat]);if(d<bd){bd=d;b=s}});return bd<30000?b:null}
 let zmk=[];
 function drawZoneMarkers(){zmk.forEach(m=>m.remove());zmk=[];if(!MAPOK||!A.length)return;const z=zone();const top=Math.max(...A.map(a=>a.lvl));
-  const el=document.createElement('div');el.className='zmk';el.style.background=DCOL[top];el.style.color=top>=4?'#fff':'#111';el.textContent=top;el.title=DNAME[top];
+  const el=document.createElement('div');el.className='zmk';el.style.background=DCOL[top];el.style.color=top>=4?'#fff':'#111';el.textContent=top;el.title=t(DNAME[top]);
   el.onclick=()=>{setTab('cond');setSheet('mid')};zmk.push(new maplibregl.Marker({element:el}).setLngLat(z.c).addTo(map))}
 
 /* chart */
@@ -679,8 +810,8 @@ async function loadAll(){
 let drawing=false,dpts=[],R=null;
 function setRouteData(fc){map.getSource('route').setData(fc)}
 function setVerts(){map.getSource('verts').setData({type:'FeatureCollection',features:dpts.map(p=>({type:'Feature',geometry:{type:'Point',coordinates:p}}))});setRouteData({type:'FeatureCollection',features:dpts.length>1?[{type:'Feature',geometry:{type:'LineString',coordinates:dpts}}]:[]});
-  let d=0;for(let i=1;i<dpts.length;i++)d+=hav(dpts[i-1],dpts[i]);$('drawMsg').textContent=dpts.length?`${dpts.length} points · ${fmt(d/1000,2)} km`:'Tap the map to add points'}
-function startDraw(){drawing=true;dpts=[];setVerts();document.body.classList.add('drawing');$('hintDraw').textContent='Drawing: click to add · Backspace undo · Enter analyze · Esc cancel';$('drawbar').classList.add('open');$('bdraw').classList.add('on');if(!DESK())setSheet('min');map.doubleClickZoom.disable()}
+  let d=0;for(let i=1;i<dpts.length;i++)d+=hav(dpts[i-1],dpts[i]);$('drawMsg').textContent=dpts.length?t('{n} points · {d} km',{n:dpts.length,d:fmt(d/1000,2)}):t('Tap the map to add points')}
+function startDraw(){drawing=true;dpts=[];setVerts();document.body.classList.add('drawing');$('hintDraw').textContent=t('Drawing: click to add · Backspace undo · Enter analyze · Esc cancel');$('drawbar').classList.add('open');$('bdraw').classList.add('on');if(!DESK())setSheet('min');map.doubleClickZoom.disable()}
 function endDraw(){drawing=false;document.body.classList.remove('drawing');$('hintDraw').textContent='';$('drawbar').classList.remove('open');$('bdraw').classList.remove('on');map.getSource('verts').setData({type:'FeatureCollection',features:[]});map.doubleClickZoom.enable()}
 map.on('click',e=>{if(!drawing)return;dpts.push([e.lngLat.lng,e.lngLat.lat]);setVerts()});
 addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;
@@ -746,28 +877,28 @@ async function analyze(coords,name,quiet){
   else if(munterBlock||RR>1.5||(keyLvl>=4&&steepIdx.length)){v=2;head='Not recommended for the selected day'}
   else if(RR>1||sec.some(s=>s.inProb&&s.lvl>=2)||(ates===3&&keyLvl>=3)){v=1;head='Possible with care — specific hazards on route'}
   else {v=0;head='Looks reasonable — still verify on the ground'}
-  if(L){if(steepIdx.length)why.push(`Steepest terrain ${fmt(maxS)}° · ${fmt(bdist.slice(2).reduce((a,b)=>a+b,0)/1000,2)} km on slopes ≥ 30°`);
-    if(expoPct>=5)why.push(`${fmt(expoPct)}% of the route sits below slopes ≥ 30° (up to ${fmt(maxExpo)}°) — avalanches can reach you from above`);
-    if(sec.some(s=>s.inProb))why.push(`Steep sections face today's problem aspects (${probAsp.map(i=>ASP[i]).join(' ')||'all, wet'})`);
-    if(munterBlock)why.push(`At ${DNAME[keyLvl]} Munter's rule limits slopes to ${keyLvl===3?'< 40°':keyLvl===4?'< 35°':'no avalanche terrain'}`);
-    if(RR)why.push(`Munter residual risk ${fmt(RR,2)} (≤ 1 acceptable)`);}
+  if(L){if(steepIdx.length)why.push(t('Steepest terrain {s}° · {d} km on slopes ≥ 30°',{s:fmt(maxS),d:fmt(bdist.slice(2).reduce((a,b)=>a+b,0)/1000,2)}));
+    if(expoPct>=5)why.push(t('{p}% of the route sits below slopes ≥ 30° (up to {s}°) — avalanches can reach you from above',{p:fmt(expoPct),s:fmt(maxExpo)}));
+    if(sec.some(s=>s.inProb))why.push(t("Steep sections face today's problem aspects ({a})",{a:probAsp.map(i=>ASP[i]).join(' ')||t('all, wet')}));
+    if(munterBlock)why.push(t("At {l} Munter's rule limits slopes to {x}",{l:t(DNAME[keyLvl]),x:keyLvl===3?'< 40°':keyLvl===4?'< 35°':t('no avalanche terrain')}));
+    if(RR)why.push(t('Munter residual risk {r} (≤ 1 acceptable)',{r:fmt(RR,2)}));}
   const VC=['#52b947','#f7941e','#e8452c'];
   const hrs=(upKm+up/100)/4+dnKm/10+dn/2500;
   R={coords,name,pts,dist,elev,slope,asp,expo,sec,total,up,dn,maxS,ates,RR,keyLvl,v,head,hrs};
   drawRoute();
   $('rOut').innerHTML=`
-  <div class="vbox" style="background:${VC[v]};color:${v===2?'#fff':'#111'}"><h2>${esc(head)}</h2><p>${why.map(esc).join('<br>')||'No steep slopes on or above the route.'}</p></div>
+  <div class="vbox" style="background:${VC[v]};color:${v===2?'#fff':'#111'}"><h2>${esc(t(head))}</h2><p>${why.map(esc).join('<br>')||t('No steep slopes on or above the route.')}</p></div>
   <div class="card"><div class="row" style="min-height:0;margin-bottom:8px"><input type="text" id="rName" value="${esc(name)}" aria-label="Route name"><button class="btn" id="rSave">Save</button></div>
-   <div class="kv"><div><b>${fmt(total/1000,1)}</b><span>km</span></div><div><b>${fmt(up)}</b><span>m up · ${fmt(dn)} down</span></div><div><b>${fmt(Math.max(...elev.filter(x=>!isNaN(x))))}</b><span>m high point</span></div>
-   <div><b>${fmt(maxS)}°</b><span>max slope</span></div><div><b>${ATES[ates]}</b><span>terrain (ATES-style)</span></div><div><b>${Math.floor(hrs)}h${String(Math.round(hrs%1*60)).padStart(2,'0')}</b><span>rough time</span></div></div></div>
+   <div class="kv"><div><b>${fmt(total/1000,1)}</b><span>km</span></div><div><b>${fmt(up)}</b><span>${esc(t('m up · {d} down',{d:fmt(dn)}))}</span></div><div><b>${fmt(Math.max(...elev.filter(x=>!isNaN(x))))}</b><span>m high point</span></div>
+   <div><b>${fmt(maxS)}°</b><span>max slope</span></div><div><b>${t(ATES[ates])}</b><span>terrain (ATES-style)</span></div><div><b>${Math.floor(hrs)}h${String(Math.round(hrs%1*60)).padStart(2,'0')}</b><span>rough time</span></div></div></div>
   <div class="card"><h3 style="font-size:15px">Profile · slope under your track</h3><svg class="prof" id="prof"></svg><div class="tiny muted">Drag across the profile to find that point on the map.</div></div>
   <div class="card"><h3 style="font-size:15px">Slope angle along route</h3><div class="dist">${bins.map((b,i)=>`<span style="width:${bdist[i]/total*100}%;background:${b[2]}" title="${b[3]}"></span>`).join('')}</div>
    <div class="dl">${bins.map((b,i)=>`<span><i style="background:${b[2]}"></i>${b[3]} ${fmt(bdist[i]/total*100)}%</span>`).join('')}</div></div>
-  <div class="card"><h3 style="font-size:15px;margin-bottom:4px">Key sections (${sec.length})</h3>${sec.length?sec.sort((a,b)=>b.ms-a.ms).slice(0,8).map(s=>`<div class="sect" data-a="${s.ia}" data-b="${s.ib}" style="cursor:pointer"><b>km ${fmt(s.a/1000,1)}–${fmt(s.b/1000,1)}</b> · ${fmt(s.ms)}°${s.ai!=null?' '+ASP[s.ai]:''} · ${fmt(s.b0)}–${fmt(s.b1)} m
-    <span class="chip" style="background:${DCOL[s.lvl]};color:${s.lvl>=4?'#fff':'#111'};border:0;margin-left:4px">${DNAME[s.lvl]}</span>
-    <div class="small muted">${s.ms>=30?'Avalanche terrain on the track.':''} ${s.me>=35?`Slopes up to ${fmt(s.me)}° above you.`:''} ${s.inProb?'<b style="color:#ffb3a6">Faces a problem aspect today.</b>':''}</div></div>`).join(''):'<p class="small muted">No sections on or below slopes ≥ 30°.</p>'}</div>
+  <div class="card"><h3 style="font-size:15px;margin-bottom:4px">${t('Key sections ({n})',{n:sec.length})}</h3>${sec.length?sec.sort((a,b)=>b.ms-a.ms).slice(0,8).map(s=>`<div class="sect" data-a="${s.ia}" data-b="${s.ib}" style="cursor:pointer"><b>km ${fmt(s.a/1000,1)}–${fmt(s.b/1000,1)}</b> · ${fmt(s.ms)}°${s.ai!=null?' '+ASP[s.ai]:''} · ${fmt(s.b0)}–${fmt(s.b1)} m
+    <span class="chip" style="background:${DCOL[s.lvl]};color:${s.lvl>=4?'#fff':'#111'};border:0;margin-left:4px">${t(DNAME[s.lvl])}</span>
+    <div class="small muted">${s.ms>=30?`<span>${t('Avalanche terrain on the track.')}</span> `:''}${s.me>=35?`<span>${t('Slopes up to {s}° above you.',{s:fmt(s.me)})}</span> `:''}${s.inProb?`<b style="color:#ffb3a6">${t('Faces a problem aspect today.')}</b>`:''}</div></div>`).join(''):'<p class="small muted">No sections on or below slopes ≥ 30°.</p>'}</div>
   <div class="card small"><h3 style="font-size:15px;margin-bottom:6px">Munter reduction method</h3>
-   Danger potential ${DP===Infinity?'∞':DP} (${DNAME[keyLvl]}) ÷ slope ${rf1} ÷ aspect ${rf2} ÷ group ${rf3} = <b>${RR===Infinity?'∞':fmt(RR,2)}</b>
+   ${t('Danger potential {dp} ({l}) ÷ slope {a} ÷ aspect {b} ÷ group {c} =',{dp:DP===Infinity?'∞':DP,l:t(DNAME[keyLvl]),a:rf1,b:rf2,c:rf3})} <b>${RR===Infinity?'∞':fmt(RR,2)}</b>
    <div class="tiny muted" style="margin-top:4px">≤ 1 acceptable residual risk. Slope factor from your steepest section; aspect factor only if every steep part avoids the north sector/half or the bulletin's problem aspects; group settings in Pro. Not valid in wet-snow conditions.</div></div>
   <div class="card"><div class="btns"><button class="btn" id="rGpx">Export GPX</button><button class="btn" id="rEdit">Redraw</button><button class="btn" id="rClear">Clear</button></div><div class="tiny muted" style="margin-top:6px">Slopes are measured from 10 m elevation data; small cliffs, gullies and cornices won't show. Always cross-check on the ground.</div></div>`;
   $('rEmpty').style.display='none';
@@ -805,8 +936,8 @@ function renderSaved(){const rs=ls.get('nadare.routes',[]);$('rSaved').innerHTML
 
 /* ---------- trip tab ---------- */
 const FLAGS=['Recent avalanches','Shooting cracks','Whumpfing (collapse)','Heavy snowfall now','Wind transporting snow','Rapid warming / rain'];
-function renderFlags(){$('flags').innerHTML=FLAGS.map((f,i)=>`<button data-f="${i}">+ ${esc(f)}</button>`).join('');
-  const rec=flags.filter(f=>Date.now()-f.t<48*3.6e6);$('flagLog').innerHTML=rec.length?rec.map(f=>`${new Date(f.t).toLocaleString([], {month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})} · ${esc(f.k)}`).join('<br>')+' <button class="btn" id="flClear" style="min-height:30px;padding:2px 8px;margin-left:6px">Clear</button>':'None logged in the last 48 h.';
+function renderFlags(){$('flags').innerHTML=FLAGS.map((f,i)=>`<button data-f="${i}">+ ${esc(t(f))}</button>`).join('');
+  const rec=flags.filter(f=>Date.now()-f.t<48*3.6e6);$('flagLog').innerHTML=rec.length?rec.map(f=>`${new Date(f.t).toLocaleString([], {month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})} · ${esc(t(f.k))}`).join('<br>')+' <button class="btn" id="flClear" style="min-height:30px;padding:2px 8px;margin-left:6px">Clear</button>':'None logged in the last 48 h.';
   $('flags').querySelectorAll('button').forEach(b=>b.onclick=()=>{flags.push({t:Date.now(),k:FLAGS[+b.dataset.f]});ls.set('nadare.flags',flags);renderFlags();computeAll();renderCond();toast('Logged')});
   const c=$('flClear');if(c)c.onclick=()=>{flags=[];ls.set('nadare.flags',flags);renderFlags();computeAll();renderCond()}}
 const CHECK=['Read today\'s JAN bulletin and JMA warnings','Transceiver on, batteries > 50%, group check done at the car','Shovel, probe, (airbag) for everyone','First aid, repair kit, headlamp, spare layers, food & hot drink','Phone charged + offline map / GPX loaded','Trip plan left with someone; 登山届 submitted','Turnaround time agreed (well before sunset)','Agreed which slopes are off-limits today and why','Plan for one at a time on steep slopes; safe spots identified','Group talked about goals, fitness and anyone\'s concerns'];
@@ -817,20 +948,20 @@ function renderCheck(){const k='nadare.chk.'+new Date().toDateString();const st=
 const TP=['tpParty','tpCar','tpStart','tpBack','tpContact'];
 function updatePlan(){const v=Object.fromEntries(TP.map(i=>[i,$(i).value]));ls.set('nadare.tp',v);const z=zone();
   const top=A.length&&A[0]?Math.max(...A.map(a=>a.lvl)):0;const d=new Date(refTime()+9*3.6e6);
-  let t=`TRIP PLAN — ${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}\nArea: ${z.name}\n`;
-  if(R)t+=`Route: ${R.name} — ${fmt(R.total/1000,1)} km, +${fmt(R.up)} m, max ${fmt(R.maxS)}°\nStart point: ${R.coords[0][1].toFixed(5)}, ${R.coords[0][0].toFixed(5)}\n`;
-  t+=`Party: ${v.tpParty||'—'}\nCar / start: ${v.tpCar||'—'}\nStart ${v.tpStart||'—'} · Back by ${v.tpBack||'—'}\nAvalanche danger: ${top?DNAME[top]:'—'} (${A.some(a=>a&&a.ov)?'official':'estimate'})\nIf not back 2 h after ${v.tpBack||'return time'}: call 110 (police mountain rescue).\nContact: ${v.tpContact||'—'}`;
-  $('tpText').textContent=t}
+  let x=`${t('TRIP PLAN')} — ${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}\n${t('Area')}: ${z.name}\n`;
+  if(R)x+=`${t('Route')}: ${R.name} — ${fmt(R.total/1000,1)} km, +${fmt(R.up)} m, max ${fmt(R.maxS)}°\n${t('Start point')}: ${R.coords[0][1].toFixed(5)}, ${R.coords[0][0].toFixed(5)}\n`;
+  x+=`${t('Party')}: ${v.tpParty||'—'}\n${t('Car / start')}: ${v.tpCar||'—'}\n${t('Start')} ${v.tpStart||'—'} · ${t('Back by')} ${v.tpBack||'—'}\n${t('Avalanche danger')}: ${top?t(DNAME[top]):'—'} (${A.some(a=>a&&a.ov)?t('official'):t('estimate')})\n${t('If not back 2 h after {t}: call 110 (police mountain rescue).',{t:v.tpBack||t('return time')})}\n${t('Contact')}: ${v.tpContact||'—'}`;
+  $('tpText').textContent=x}
 TP.forEach(i=>$(i).addEventListener('input',updatePlan));
 $('tpCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('tpText').textContent);toast('Copied')}catch(e){toast('Select the text to copy')}};
 
 /* ---------- pro tab ---------- */
 function renderPro(){const z=zone();
-  $('ovr').innerHTML=z.bandNames.map((n,i)=>`<label>${esc(n)}<select class="pill" data-o="${i}" style="min-height:36px">${[0,1,2,3,4,5].map(l=>`<option value="${l}" ${+S.override[i]===l?'selected':''}>${l?l+' '+DNAME[l]:'Estimate'}</option>`).join('')}</select></label>`).join('');
+  $('ovr').innerHTML=z.bandNames.map((n,i)=>`<label>${esc(t(n))}<select class="pill" data-o="${i}" style="min-height:36px">${[0,1,2,3,4,5].map(l=>`<option value="${l}" ${+S.override[i]===l?'selected':''}>${l?l+' '+t(DNAME[l]):t('Estimate')}</option>`).join('')}</select></label>`).join('');
   $('ovr').querySelectorAll('select').forEach(s=>s.onchange=()=>{S.override[+s.dataset.o]=+s.value;save();computeAll();renderCond();if(R)analyze(R.coords,R.name,true)});
   $('aspSel').innerHTML=ASP.map((a,i)=>`<button data-a="${i}" class="${S.probAsp.includes(i)?'on':''}">${a}</button>`).join('');
   $('aspSel').querySelectorAll('button').forEach(b=>b.onclick=()=>{const i=+b.dataset.a;S.probAsp=S.probAsp.includes(i)?S.probAsp.filter(x=>x!==i):[...S.probAsp,i];save();b.classList.toggle('on');computeAll();renderCond();if(S.risky)refreshSlope();if(R)analyze(R.coords,R.name,true)});
-  $('chartBand').innerHTML=z.bandNames.map((n,i)=>`<option value="${i}" ${+S.chartBand===i?'selected':''}>${esc(n)} ${z.bands[i]} m</option>`).join('');
+  $('chartBand').innerHTML=z.bandNames.map((n,i)=>`<option value="${i}" ${+S.chartBand===i?'selected':''}>${esc(t(n))} ${z.bands[i]} m</option>`).join('');
   $('model').value=S.model;$('slopeOp').value=S.slopeOp;$('slopeMin').value=S.slopeMin;$('exag').value=S.exag;$('demSrc').value=S.demSrc;$('grp').value=S.grp;$('spacing').checked=S.spacing}
 $('wheel').value=S.wheel;$('cursorRead').checked=S.cursorRead;$('wheel').onchange=e=>{S.wheel=e.target.value;save()};$('cursorRead').onchange=e=>{S.cursorRead=e.target.checked;save()};
 if(!S.hint)$('hint').style.cssText='display:none!important';$('hintX').onclick=()=>{S.hint=false;save();$('hint').style.cssText='display:none!important'};
@@ -843,10 +974,10 @@ $('demSrc').onchange=e=>{S.demSrc=e.target.value;save();gsiDead=false;location.r
 $('grp').onchange=e=>{S.grp=e.target.value;save();if(R)analyze(R.coords,R.name,true)};
 $('spacing').onchange=e=>{S.spacing=e.target.checked;save();if(R)analyze(R.coords,R.name,true)};
 $('refresh').onclick=loadAll;
-$('rawBtn').onclick=()=>{const r=$('raw');const on=r.style.display==='none';r.style.display=on?'block':'none';$('rawBtn').textContent=on?'Hide':'Show';renderRaw()};
+$('rawBtn').onclick=()=>{const r=$('raw');const on=r.style.display==='none';r.style.display=on?'block':'none';$('rawBtn').textContent=t(on?'Hide':'Show');renderRaw()};
 $('resetAll').onclick=()=>{try{localStorage.removeItem('nadare.s');localStorage.removeItem('nadare.custom')}catch(e){}location.reload()};
 $('useCenter').onclick=async()=>{const c=map.getCenter();const t=tileOf(c.lng,c.lat);await getDEM(DEMZ,t.x,t.y).catch(()=>null);let e=elevSync(c.lng,c.lat);if(isNaN(e))e=1200;e=Math.round(e/50)*50;
-  custom={id:'custom',name:`Map point ${c.lat.toFixed(3)}, ${c.lng.toFixed(3)}`,c:[c.lng,c.lat],view:{center:[c.lng,c.lat],zoom:map.getZoom(),bearing:map.getBearing()},bands:[e+400,e,Math.max(100,e-400)],towns:[],bandNames:['Above','Here','Below']};
+  custom={id:'custom',name:`📍 ${c.lat.toFixed(3)}, ${c.lng.toFixed(3)}`,c:[c.lng,c.lat],view:{center:[c.lng,c.lat],zoom:map.getZoom(),bearing:map.getBearing()},bands:[e+400,e,Math.max(100,e-400)],towns:[],bandNames:['Above','Here','Below']};
   const i=ZONES.findIndex(z=>z.id==='custom');if(i>=0)ZONES[i]=custom;else ZONES.push(custom);ls.set('nadare.custom',custom);S.zone='custom';S.override=[0,0,0];save();renderZones();renderPro();loadAll();toast('Forecast for map centre')};
 
 /* ---------- chrome / tabs / sheet ---------- */
@@ -873,6 +1004,12 @@ let me=null;$('bloc').onclick=()=>{if(!navigator.geolocation){toast('Location no
 
 /* ---------- boot ---------- */
 const tp=ls.get('nadare.tp',null);if(tp)TP.forEach(i=>{if(tp[i]!=null)$(i).value=tp[i]});
+function setLang(l){S.lang=l;save();LANG=l;ASP=ASPL[l];document.documentElement.lang=l;$('lang').value=l;$('lang2').value=l;
+  trBusy=true;try{trTree(document.body)}finally{trBusy=false}
+  renderPro();renderFlags();renderCheck();renderSaved();updatePlan();if($('raw').style.display!=='none')$('rawBtn').textContent=t('Hide');
+  if(WX){computeAll();renderCond()}if(R)analyze(R.coords,R.name,true);if(drawing)setVerts()}
+$('lang').value=LANG;$('lang2').value=LANG;$('lang').onchange=e=>setLang(e.target.value);$('lang2').onchange=e=>setLang(e.target.value);
+trTree(document.body);trObs.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['title','aria-label','placeholder']});
 renderZones();renderPro();renderFlags();renderCheck();renderSaved();updatePlan();
 loadAll();
 setInterval(()=>{if(document.visibilityState==='visible'&&Date.now()-lastLoad>20*60e3)loadAll()},60e3);
