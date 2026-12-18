@@ -532,6 +532,20 @@ table.raw th{position:sticky;top:0;background:var(--bg2)}
   <div class="rlab"><span>Low</span><span>Extreme</span></div>
   <div class="tlg"><span><i style="background:repeating-linear-gradient(135deg,#5e5ce6 0 3px,transparent 3px 6px);border:1px solid #5e5ce6"></i>Gully / creek</span><span><i style="background:repeating-linear-gradient(45deg,#ff375f 0 3px,transparent 3px 6px);border:1px solid #ff375f"></i>Below cliffs</span><span>Tap a slope for details</span></div>
 </div>
+<style>
+.tcard .tv{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font:800 18px var(--font);flex:none}
+.leg{padding:10px 0;border-top:1px solid var(--line)}
+.lh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px}.lh .muted{font-size:12.5px}
+.lic{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font-weight:800;font-size:13px}.lic.u{background:#64d2ff33;color:#64d2ff}.lic.d{background:#ff9f4333;color:#ff9f43}
+.lg{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0;font-size:12.5px}
+.gpill{border-radius:999px;padding:3px 10px;font-weight:700;font-size:12.5px;color:#111}
+.g0{background:#34c759}.g1{background:#64d2ff}.g2{background:#ffd60a}.g3{background:#ff9f0a}.g4{background:#ff3b30;color:#fff}.g5{background:#bf5af2;color:#fff}
+.cbar{display:flex;height:6px;border-radius:3px;overflow:hidden;background:#ffffff10}.cbar span{display:block;height:100%}
+.chks{display:grid;gap:2px}
+.chkrow{display:flex;gap:8px;align-items:flex-start;padding:8px 6px;border-radius:10px;cursor:pointer;font-size:13.5px;transition:background-color 150ms ease}
+@media (hover:hover) and (pointer:fine){.chkrow:hover{background:#ffffff0d}}
+.chkrow .sev{width:4px;align-self:stretch;border-radius:2px;flex:none}.chkrow .ci{flex:none}.chkrow small{color:var(--mute)}
+</style>
 <div id="toast"></div>
 <div id="readout"></div>
 <div id="hint"><span>Drag to move · Scroll or pinch to zoom · Right-drag or Ctrl + drag to rotate and tilt · Double-click to zoom in</span><br><span id="hintDraw"></span><button id="hintX" style="border:0;background:none;color:var(--acc);padding:0;font-size:12px">Hide tips</button></div>
@@ -749,6 +763,28 @@ const S=Object.assign({},DEF,ls.get('nadare.s',{}));
 const save=()=>ls.set('nadare.s',S);
 /* ---------- i18n: English key → [Español, Català, 日本語] ---------- */
 const DICT={
+'Easy skinning':['Foqueo fácil','Pujada fàcil amb pells','楽な登高'],'Kick turns':['Vueltas María','Voltes maria','キックターン'],'Steep kick turns / bootpack':['Vueltas María empinadas / a pie','Voltes maria dretes / a peu','急なキックターン / ツボ足'],'Bootpack, crampons likely':['A pie, probablemente con crampones','A peu, probablement amb grampons','ツボ足、アイゼンが必要な可能性'],
+'Technical: crampons + ice axe':['Técnico: crampones + piolet','Tècnic: grampons + piolet','技術的: アイゼン＋ピッケル'],'Not viable: rock / cliff':['No viable: roca / cortado','No viable: roca / cingle','不可: 岩・崖'],
+'Easy':['Fácil','Fàcil','初級'],'Intermediate':['Intermedio','Intermedi','中級'],'Advanced':['Avanzado','Avançat','上級'],'Expert':['Experto','Expert','エキスパート'],'Very extreme (no-fall zone)':['Muy extremo (zona sin caída)','Molt extrem (zona sense caiguda)','超エクストリーム（転倒不可）'],'Not skiable: cliff / rock':['No esquiable: cortado / roca','No esquiable: cingle / roca','滑走不可: 崖・岩'],
+'Viable':['Viable','Viable','実行可能'],'Viable with bootpack / expert skiing':['Viable con tramo a pie / esquí experto','Viable amb tram a peu / esquí expert','ツボ足・上級滑走で可能'],'Technical — crampons, ice axe, no-fall skiing':['Técnico — crampones, piolet, esquí sin caída','Tècnic — grampons, piolet, esquí sense caiguda','技術的 — アイゼン、ピッケル、転倒不可の滑走'],'Not viable as drawn':['No viable tal como está dibujada','No viable tal com està dibuixada','このラインでは不可'],
+'Technical terrain — only with the right skills and gear':['Terreno técnico — solo con experiencia y material adecuado','Terreny tècnic — només amb experiència i material adequat','技術的な地形 — 技術と装備がある場合のみ'],
+'Cliff / rock band on the line ({s}°) — not skiable; reroute around it':['Cortado / banda de roca en la línea ({s}°) — no esquiable; rodéalo','Cingle / banda de roca a la línia ({s}°) — no esquiable; envolta-la','ライン上に崖・岩帯 ({s}°) — 滑走不可、迂回を'],
+'Cliff below the slope — a fall or slide here does not stop (no-fall zone)':['Cortado debajo de la ladera — una caída o alud aquí no se detiene (zona sin caída)','Cingle sota el vessant — una caiguda o allau aquí no s\'atura (zona sense caiguda)','斜面の下に崖 — 転倒・雪崩は止まらない（転倒不可）'],
+'Long traverse across a {s}° slope — exposed, and the classic way to trigger a slab':['Travesía larga por una ladera de {s}° — expuesta y la forma típica de desencadenar una placa','Travessa llarga per un vessant de {s}° — exposada i la manera típica de desencadenar una placa','{s}° 斜面の長いトラバース — 露出があり、スラブを誘発しやすい典型'],
+'Skin-up too steep for skins at {s}° — plan a bootpack (crampons if icy)':['Subida demasiado empinada para pieles ({s}°) — prevé ir a pie (crampones si hay hielo)','Pujada massa dreta per a pells ({s}°) — preveu anar a peu (grampons si hi ha gel)','{s}° はシール登高には急すぎ — ツボ足を計画（凍結ならアイゼン）'],
+'Stream crossing{n} — snow bridges can be weak, open water early and late season':['Cruce de torrente{n} — los puentes de nieve pueden ser débiles; agua abierta al principio y final de temporada','Pas de torrent{n} — els ponts de neu poden ser febles; aigua oberta a principi i final de temporada','沢の渡渉{n} — スノーブリッジが弱いことがあり、シーズン初めと終わりは水が出る'],
+'Mapped cliff within {d} m of the line':['Cortado cartografiado a {d} m de la línea','Cingle cartografiat a {d} m de la línia','ラインから{d} m以内に地図上の崖'],
+'Fumarole / volcanic vent {d} m away — volcanic gas can pool in calm weather; stay upwind':['Fumarola / respiradero volcánico a {d} m — el gas puede acumularse con poco viento; quédate a barlovento','Fumarola / respirador volcànic a {d} m — el gas es pot acumular amb poc vent; queda\'t a sobrevent','噴気孔まで{d} m — 無風時は火山ガスが溜まる。風上を歩く'],
+'Dwarf pine (haimatsu) km {a}–{b}{d} — can stick out and catch skis when the snowpack is thin':['Pino enano (haimatsu) km {a}–{b}{d} — puede sobresalir y enganchar los esquís si hay poca nieve','Pi nan (haimatsu) km {a}–{b}{d} — pot sobresortir i enganxar els esquís si hi ha poca neu','ハイマツ帯 km {a}–{b}{d} — 積雪が少ないと出ていてスキーが引っかかる'],
+'snow depth nearby {c} cm':['nieve cercana {c} cm','neu propera {c} cm','近くの積雪 {c} cm'],
+'Rock / scree km {a}–{b} — thin snow, wind-scoured, hard on skis':['Roca / pedrera km {a}–{b} — poca nieve, barrida por el viento, dura para los esquís','Roca / tartera km {a}–{b} — poca neu, escombrada pel vent, dura per als esquís','岩・ガレ km {a}–{b} — 積雪が薄く風で削られ、スキーを傷める'],
+'Forest km {a}–{b} — tree skiing; trees anchor the snow but watch for tree wells and gaps':['Bosque km {a}–{b} — esquí entre árboles; anclan la nieve pero cuidado con los pozos de árbol y claros','Bosc km {a}–{b} — esquí entre arbres; ancoren la neu però compte amb els pous d\'arbre i clarianes','森林 km {a}–{b} — ツリーラン。木は雪を安定させるが、ツリーホールと疎林に注意'],
+'Line crosses a lake or pond — only on confirmed thick ice':['La línea cruza un lago o estanque — solo con hielo grueso confirmado','La línia creua un llac o estany — només amb gel gruixut confirmat','ラインが湖沼を横断 — 厚い氷が確認できる場合のみ'],
+'{v} is an active volcano: check the JMA volcanic warning level and avoid fumarole areas':['{v} es un volcán activo: consulta el nivel de alerta volcánica de JMA y evita las fumarolas','{v} és un volcà actiu: consulta el nivell d\'alerta volcànica de JMA i evita les fumaroles','{v}は活火山: 気象庁の噴火警戒レベルを確認し、噴気地帯を避ける'],
+'Open snow':['Nieve abierta','Neu oberta','開けた雪面'],'Forest':['Bosque','Bosc','森林'],'Dwarf pine / scrub':['Pino enano / matorral','Pi nan / matoll','ハイマツ・低木'],'Bare rock':['Roca desnuda','Roca nua','岩'],'Scree':['Pedrera','Tartera','ガレ'],'Water':['Agua','Aigua','水域'],'Wetland':['Humedal','Aiguamoll','湿地'],'Ice':['Hielo','Gel','氷'],
+'Terrain check':['Revisión del terreno','Revisió del terreny','地形チェック'],'Checks along the line':['Puntos a revisar en la línea','Punts a revisar a la línia','ライン上のチェック'],'max sustained {s}°':['máx. sostenido {s}°','màx. sostingut {s}°','持続最大 {s}°'],
+'No terrain obstacles found on this line.':['No se han encontrado obstáculos en esta línea.','No s\'han trobat obstacles en aquesta línia.','このラインに地形上の障害は見つかりませんでした。'],
+'Land cover unavailable (OpenStreetMap did not respond) — slopes and cliffs are still checked from elevation data.':['Cobertura del suelo no disponible (OpenStreetMap no respondió) — pendientes y cortados se revisan igualmente con la elevación.','Cobertura del sòl no disponible (OpenStreetMap no ha respost) — pendents i cingles es revisen igualment amb l\'elevació.','土地被覆を取得できません（OpenStreetMap無応答）— 斜度と崖は標高データで確認済み。'],
 'Avalanche risk view':['Vista de riesgo de aludes','Vista de risc d\'allaus','雪崩リスク表示'],'Terrain traps':['Trampas del terreno','Trampes del terreny','地形の罠'],'Avalanche risk today':['Riesgo de aludes hoy','Risc d\'allaus avui','今日の雪崩リスク'],
 'Extreme':['Extremo','Extrem','極めて高い'],'Gully / creek':['Canal / torrente','Canal / torrent','沢・ルンゼ'],'Below cliffs':['Bajo cortados','Sota cingles','崖の下'],'Tap a slope for details':['Toca una ladera para ver detalles','Toca un vessant per veure detalls','斜面をタップで詳細'],
 'No avalanche terrain':['Sin terreno de aludes','Sense terreny d\'allaus','雪崩地形なし'],
@@ -1476,6 +1512,82 @@ $('rDraw').onclick=()=>startDraw();
 function densify(c,step=25){const out=[c[0]];for(let i=1;i<c.length;i++){const d=hav(c[i-1],c[i]),n=Math.max(1,Math.ceil(d/step));for(let k=1;k<=n;k++)out.push([c[i-1][0]+(c[i][0]-c[i-1][0])*k/n,c[i-1][1]+(c[i][1]-c[i-1][1])*k/n])}return out}
 function smooth(a,k=2){return a.map((_,i)=>{let s=0,n=0;for(let j=i-k;j<=i+k;j++)if(j>=0&&j<a.length&&!isNaN(a[j])){s+=a[j];n++}return n?s/n:NaN})}
 let trapsOn=[];
+/* ---------- terrain check: viability, legs, rock/cliffs, land cover ---------- */
+const COVER={};
+function pip(pt,ring){let c=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const a=ring[i],b=ring[j];if((a[1]>pt[1])!==(b[1]>pt[1])&&pt[0]<(b[0]-a[0])*(pt[1]-a[1])/(b[1]-a[1])+a[0])c=!c}return c}
+function segX(p1,p2,p3,p4){const d=(p2[0]-p1[0])*(p4[1]-p3[1])-(p2[1]-p1[1])*(p4[0]-p3[0]);if(!d)return false;const u=((p3[0]-p1[0])*(p4[1]-p3[1])-(p3[1]-p1[1])*(p4[0]-p3[0]))/d,v=((p3[0]-p1[0])*(p2[1]-p1[1])-(p3[1]-p1[1])*(p2[0]-p1[0]))/d;return u>=0&&u<=1&&v>=0&&v<=1}
+function distSeg(p,a,b){const kx=111320*Math.cos(p[1]*D2R),ky=111320;const ax=(a[0]-p[0])*kx,ay=(a[1]-p[1])*ky,bx=(b[0]-p[0])*kx,by=(b[1]-p[1])*ky,dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy;let u=L?-(ax*dx+ay*dy)/L:0;u=Math.max(0,Math.min(1,u));return Math.hypot(ax+u*dx,ay+u*dy)}
+async function loadCover(bb){const key=bb.map(v=>v.toFixed(3)).join(',');if(COVER[key])return COVER[key];
+  const b=`${bb[1]},${bb[0]},${bb[3]},${bb[2]}`;
+  const q=`[out:json][timeout:25];(way["natural"~"^(wood|scrub|bare_rock|scree|cliff|wetland|water|glacier|shingle)$"](${b});relation["natural"~"^(wood|scrub|bare_rock|scree|water|wetland)$"](${b});way["landuse"="forest"](${b});relation["landuse"="forest"](${b});way["waterway"~"^(stream|river)$"](${b});node["natural"~"^(fumarole|hot_spring|cave_entrance|rock|stone)$"](${b});node["volcano:status"](${b}););out geom;`;
+  let j=null;for(const host of ['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter']){try{const r=await fetch(host,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}});if(r.ok){j=await r.json();break}}catch(e){}}
+  if(!j)return null;const polys=[],lines=[],nodes=[];const g2c=g=>g.map(p=>[p.lon,p.lat]);
+  const kind=tg=>tg.landuse==='forest'||tg.natural==='wood'?'forest':tg.natural==='scrub'?'scrub':tg.natural==='bare_rock'?'rock':tg.natural==='scree'||tg.natural==='shingle'?'scree':tg.natural==='water'?'water':tg.natural==='wetland'?'wetland':tg.natural==='glacier'?'glacier':null;
+  for(const e of j.elements){const tg=e.tags||{};
+    if(e.type==='node'){nodes.push({ll:[e.lon,e.lat],k:tg.natural||'volcano',name:nm(tg)});continue}
+    if(tg.natural==='cliff'&&e.geometry){lines.push({k:'cliff',c:g2c(e.geometry)});continue}
+    if(tg.waterway&&e.geometry){lines.push({k:'stream',c:g2c(e.geometry),name:nm(tg)});continue}
+    const k=kind(tg);if(!k)continue;let rings=[];
+    if(e.type==='way'&&e.geometry){const c=g2c(e.geometry);if(c.length>3)rings.push(c)}
+    else if(e.type==='relation'&&e.members){const outs=e.members.filter(m=>m.role!=='inner'&&m.type==='way'&&m.geometry).map(m=>g2c(m.geometry));const ch=chain(outs);if(ch.length>3)rings.push(ch)}
+    rings.forEach(r=>{const xs=r.map(q=>q[0]),ys=r.map(q=>q[1]);polys.push({k,ring:r,bb:[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]})})}
+  const pri={rock:6,scree:5,glacier:5,water:4,scrub:3,wetland:2,forest:1};polys.sort((a,b)=>pri[b.k]-pri[a.k]);
+  return COVER[key]={polys,lines,nodes}}
+const SKIN=[[25,'Easy skinning'],[32,'Kick turns'],[38,'Steep kick turns / bootpack'],[45,'Bootpack, crampons likely'],[50,'Technical: crampons + ice axe'],[90,'Not viable: rock / cliff']];
+const SKI=[[20,'Easy'],[28,'Intermediate'],[35,'Advanced'],[40,'Expert'],[45,'Extreme'],[50,'Very extreme (no-fall zone)'],[90,'Not skiable: cliff / rock']];
+const grade=(tbl,v)=>{for(let k=0;k<tbl.length;k++)if(v<tbl[k][0])return {k,label:tbl[k][1]};return {k:tbl.length-1,label:tbl[tbl.length-1][1]}};
+async function terrainCheck(pts,dist,elev,slope,asp,modesD){
+  const n=pts.length,lo=pts.map(p=>p[0]),la=pts.map(p=>p[1]),pad=0.004;
+  let cov=null;try{cov=await Promise.race([loadCover([Math.min(...lo)-pad,Math.min(...la)-pad,Math.max(...lo)+pad,Math.max(...la)+pad]),new Promise(r=>setTimeout(()=>r(null),9000))])}catch(e){}
+  /* sustained terrain slope (≈75 m window) and track grade (≈100 m) */
+  const sus=slope.map((_,i)=>{let s=0,c=0;for(let j=i-1;j<=i+1;j++)if(j>=0&&j<n&&!isNaN(slope[j])){s+=slope[j];c++}return c?s/c:0});
+  const tg=pts.map((_,i)=>{const a=Math.max(0,i-2),b=Math.min(n-1,i+2),h=dist[b]-dist[a],dz=(elev[b]-elev[a])||0;return h?Math.atan(dz/h)/D2R:0});
+  /* land cover per sample */
+  const cover=pts.map(p=>{if(!cov)return 'open';for(const P of cov.polys){if(p[0]<P.bb[0]||p[0]>P.bb[2]||p[1]<P.bb[1]||p[1]>P.bb[3])continue;if(pip(p,P.ring))return P.k}return 'open'});
+  /* legs */
+  let modes=modesD;if(!modes||modes.some(m=>!m)){const se=smooth(elev,4);modes=pts.map((_,i)=>{const a=Math.max(0,i-3),b=Math.min(n-1,i+3);return se[b]-se[a]>=-3?'u':'d'});
+    for(let pass=0;pass<2;pass++){let s0=0;for(let i=1;i<=n;i++){if(i===n||modes[i]!==modes[s0]){if(dist[Math.min(i,n-1)]-dist[s0]<150&&s0>0)for(let k=s0;k<i;k++)modes[k]=modes[s0-1];s0=i}}}}
+  const legs=[];let s0=0;for(let i=1;i<=n;i++){if(i===n||modes[i]!==modes[s0]){legs.push([s0,i-1,modes[s0]]);s0=i}}
+  const KM=i=>fmt(dist[i]/1000,1);
+  const L=legs.filter(l=>dist[l[1]]-dist[l[0]]>40).map(([a,b,m],ix)=>{let gain=0,loss=0,mx=0,mxI=a,mtg=0;const cv={};
+    for(let i=a;i<=b;i++){if(i>a){const dz=(elev[i]-elev[i-1])||0;if(dz>0)gain+=dz;else loss-=dz}if(sus[i]>mx){mx=sus[i];mxI=i}if(Math.abs(tg[i])>mtg)mtg=Math.abs(tg[i]);const h=i>a?dist[i]-dist[i-1]:0;cv[cover[i]]=(cv[cover[i]]||0)+h}
+    const len=dist[b]-dist[a],g=m==='u'?grade(SKIN,mx):grade(SKI,mx);return {ix,a,b,m,len,gain,loss,mx,mxI,mtg,g,cv}});
+  /* hazard checks */
+  const checks=[],add=(sev,ic,txt,i)=>{checks.push({sev,ic,txt,i,km:KM(i)})};
+  let run=0;for(let i=0;i<n;i++){if(slope[i]>=50){run++;if(run===2)add(3,'🪨',t('Cliff / rock band on the line ({s}°) — not skiable; reroute around it',{s:fmt(slope[i])}),i)}else run=0}
+  for(let i=0;i<n;i+=2){if(modes[i]!=='d'||sus[i]<25)continue;const dir=asp[i];for(const r of [35,70]){const q=dest(pts[i],dir,r),e=elevSync(q[0],q[1]),s=slopeSync(q[0],q[1])[0];if(s>=50&&e<elev[i]-10){add(2,'⚠️',t('Cliff below the slope — a fall or slide here does not stop (no-fall zone)'),i);i+=12;break}}}
+  for(let i=0;i<n;i+=2){if(sus[i]>=33&&Math.abs(tg[i])<12){let j=i;while(j<n&&sus[j]>=33&&Math.abs(tg[j])<12)j++;if(dist[Math.min(j,n-1)]-dist[i]>=60){add(2,'↔️',t('Long traverse across a {s}° slope — exposed, and the classic way to trigger a slab',{s:fmt(sus[i])}),i)}i=j}}
+  for(const l of L){if(l.m==='u'&&l.mx>=32)add(l.mx>=45?3:l.mx>=38?2:1,'🥾',t('Skin-up too steep for skins at {s}° — plan a bootpack (crampons if icy)',{s:fmt(l.mx)}),l.mxI)}
+  if(cov){cov.lines.filter(x=>x.k==='stream').forEach(st=>{for(let i=1;i<n;i++){let hit=false;for(let k=1;k<st.c.length;k++)if(segX(pts[i-1],pts[i],st.c[k-1],st.c[k])){hit=true;break}if(hit){add(1,'💧',t('Stream crossing{n} — snow bridges can be weak, open water early and late season',{n:st.name?' ('+st.name+')':''}),i);break}}});
+    cov.lines.filter(x=>x.k==='cliff').forEach(cl=>{for(let i=0;i<n;i+=2){let d=1e9;for(let k=1;k<cl.c.length;k++)d=Math.min(d,distSeg(pts[i],cl.c[k-1],cl.c[k]));if(d<30){add(2,'🪨',t('Mapped cliff within {d} m of the line',{d:fmt(d)}),i);break}}});
+    cov.nodes.filter(x=>x.k==='fumarole'||x.k==='volcano').forEach(v=>{let bd=1e9,bi=0;pts.forEach((p,i)=>{const d=hav(p,v.ll);if(d<bd){bd=d;bi=i}});if(bd<600)add(2,'♨️',t('Fumarole / volcanic vent {d} m away — volcanic gas can pool in calm weather; stay upwind',{d:fmt(bd)}),bi)})}
+  const segOf=k=>{const r=[];let a=-1;for(let i=0;i<=n;i++){const on=i<n&&cover[i]===k;if(on&&a<0)a=i;if(!on&&a>=0){if(dist[i-1]-dist[a]>=80)r.push([a,i-1]);a=-1}}return r};
+  const near=nearestAmedas(pts[0]),depth=near&&near.snow!=null?near.snow:null;
+  segOf('scrub').slice(0,2).forEach(([a,b])=>add(depth!=null&&depth<150?2:1,'🌲',t('Dwarf pine (haimatsu) km {a}–{b}{d} — can stick out and catch skis when the snowpack is thin',{a:KM(a),b:KM(b),d:depth!=null?' · '+t('snow depth nearby {c} cm',{c:fmt(depth)}):''}),a));
+  segOf('rock').concat(segOf('scree')).slice(0,2).forEach(([a,b])=>add(2,'🪨',t('Rock / scree km {a}–{b} — thin snow, wind-scoured, hard on skis',{a:KM(a),b:KM(b)}),a));
+  segOf('forest').slice(0,2).forEach(([a,b])=>add(0,'🌳',t('Forest km {a}–{b} — tree skiing; trees anchor the snow but watch for tree wells and gaps',{a:KM(a),b:KM(b)}),a));
+  segOf('water').slice(0,1).forEach(([a])=>add(3,'🧊',t('Line crosses a lake or pond — only on confirmed thick ice'),a));
+  const zid=zone().id;if(zid==='asahi'||zid==='tokachi')add(1,'🌋',t('{v} is an active volcano: check the JMA volcanic warning level and avoid fumarole areas',{v:zid==='asahi'?'Asahidake':'Tokachidake'}),0);
+  checks.sort((a,b)=>b.sev-a.sev||a.i-b.i);
+  const worst=L.reduce((m,l)=>Math.max(m,l.g.k+(l.m==='u'?0:0)),0);
+  let v=0;const cliffOn=checks.some(c=>c.sev===3&&c.ic==='🪨'),downMax=Math.max(0,...L.filter(l=>l.m==='d').map(l=>l.mx)),upMax=Math.max(0,...L.filter(l=>l.m==='u').map(l=>l.mx));
+  if(cliffOn||downMax>=50||upMax>=50)v=3;else if(downMax>=45||upMax>=45)v=2;else if(upMax>=32||downMax>=40)v=1;
+  const VERD=['Viable','Viable with bootpack / expert skiing','Technical — crampons, ice axe, no-fall skiing','Not viable as drawn'];
+  const coverTot={};cover.forEach((c,i)=>{if(i)coverTot[c]=(coverTot[c]||0)+dist[i]-dist[i-1]});
+  return {v,verdict:VERD[v],legs:L,checks,cover:coverTot,osm:!!cov,sus,steep:sus.map(x=>x>=33)}}
+const CCOL={open:'#cfd8ff',forest:'#34c759',scrub:'#a2845e',rock:'#8e8e93',scree:'#636366',water:'#64d2ff',wetland:'#30b0c7',glacier:'#e5f6ff'};
+const CNAME={open:'Open snow',forest:'Forest',scrub:'Dwarf pine / scrub',rock:'Bare rock',scree:'Scree',water:'Water',wetland:'Wetland',glacier:'Ice'};
+function terrainCard(TC,total,dist){if(!TC)return '';const VCOL=['#34c759','#ffd60a','#ff9f0a','#ff3b30'];
+  const legs=TC.legs.map((l,i)=>`<div class="leg"><div class="lh"><span class="lic ${l.m}">${l.m==='u'?'↑':'↓'}</span><b>${esc(t(l.m==='u'?'Skin up':'Ski down'))}</b><span class="muted">km ${fmt(dist[l.a]/1000,1)}–${fmt(dist[l.b]/1000,1)} · ${fmt(l.len/1000,1)} km · ${l.m==='u'?'+'+fmt(l.gain):'−'+fmt(l.loss)} m</span></div>
+     <div class="lg"><span class="gpill g${Math.min(5,l.g.k)}">${esc(t(l.g.label))}</span><span class="muted">${esc(t('max sustained {s}°',{s:fmt(l.mx)}))} · km ${fmt(dist[l.mxI]/1000,1)}</span></div>
+     <div class="cbar">${Object.entries(l.cv).filter(([,v])=>v>0).map(([k,v])=>`<span style="width:${v/l.len*100}%;background:${CCOL[k]}" title="${esc(t(CNAME[k]))}"></span>`).join('')}</div></div>`).join('');
+  const cl=Object.entries(TC.cover).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<span><i style="background:${CCOL[k]}"></i>${esc(t(CNAME[k]))} ${fmt(v/total*100)}%</span>`).join('');
+  const SEV=['#34c759','#64d2ff','#ff9f0a','#ff3b30'];
+  const chk=TC.checks.length?TC.checks.map(c=>`<div class="chkrow" data-i="${c.i}"><span class="sev" style="background:${SEV[c.sev]}"></span><span class="ci">${c.ic}</span><span class="ct">${esc(c.txt)}<small> · km ${c.km}</small></span></div>`).join(''):`<p class="small muted" style="margin:0">${esc(t('No terrain obstacles found on this line.'))}</p>`;
+  return `<div class="card tcard"><div class="row" style="min-height:0;gap:10px;margin-bottom:10px"><span class="tv" style="background:${VCOL[TC.v]};color:${TC.v===3?'#fff':'#111'}">${['✓','!','!!','✕'][TC.v]}</span><div style="flex:1"><div class="tiny muted" style="font-weight:700;letter-spacing:.04em;text-transform:uppercase">${esc(t('Terrain check'))}</div><b style="font-size:17px">${esc(t(TC.verdict))}</b></div></div>
+   ${legs}<div class="dl" style="margin:10px 0 4px">${cl}</div>${TC.osm?'':`<p class="tiny muted">${esc(t('Land cover unavailable (OpenStreetMap did not respond) — slopes and cliffs are still checked from elevation data.'))}</p>`}
+   <h3 style="font-size:14px;margin:12px 0 6px">${esc(t('Checks along the line'))}</h3><div class="chks">${chk}</div></div>`}
+function R_dist(i){return R&&R.dist?R.dist[i]||0:0}
 async function analyze(coords,name,quiet,meta){
   if(!meta&&R&&R.coords===coords)meta=R.meta;meta=meta||{};
   if(!quiet){setTab('route');setSheet('mid');$('rOut').innerHTML='<div class="card small muted">Reading terrain…</div>'}
@@ -1489,6 +1601,7 @@ async function analyze(coords,name,quiet,meta){
   const expo=new Array(pts.length).fill(0);
   for(let i=0;i<pts.length;i+=2){let mx=0;for(let b=0;b<360;b+=22.5)for(let r=40;r<=250;r+=35){const q=dest(pts[i],b,r);const e=elevSync(q[0],q[1]);if(e>elev[i]+15){const s=slopeSync(q[0],q[1])[0];if(s>=30&&s>mx)mx=s}}expo[i]=mx;if(i+1<pts.length)expo[i+1]=mx}
   let up=0,dn=0,upKm=0,dnKm=0;for(let i=1;i<pts.length;i++){const d=elev[i]-elev[i-1],h=dist[i]-dist[i-1];if(isNaN(d))continue;if(d>=-0.5){up+=Math.max(0,d);upKm+=h/1000}else{dn-=d;dnKm+=h/1000}}
+  const TC=await terrainCheck(pts,dist,elev,slope,asp,modesD);
   const z=zone(),bandOf=e=>{const b=z.bands;return e>=(b[0]+b[1])/2?0:e>=(b[1]+b[2])/2?1:2};
   const L=A.length&&A[0]?A:null;
   const bins=[[0,25,'#4fc1c6','<25°'],[25,30,'#9fe3e6','25–30°'],[30,35,'#f5e04a','30–35°'],[35,40,'#f7941e','35–40°'],[40,45,'#e8452c','40–45°'],[45,90,'#b0227e','45°+']];
@@ -1523,6 +1636,7 @@ async function analyze(coords,name,quiet,meta){
   else if(munterBlock||RR>1.5||(keyLvl>=4&&steepIdx.length)){v=2;head='Not recommended for the selected day'}
   else if(RR>1||sec.some(s=>s.inProb&&s.lvl>=2)||(ates===3&&keyLvl>=3)){v=1;head='Possible with care — specific hazards on route'}
   else {v=0;head='Looks reasonable — still verify on the ground'}
+  if(TC.v===3){v=2;head='Not viable as drawn'}else if(TC.v===2&&v<2){v=Math.max(v,1);if(v===1&&head==='Looks reasonable — still verify on the ground')head='Technical terrain — only with the right skills and gear'}
   if(L){if(steepIdx.length)why.push(t('Steepest terrain {s}° · {d} km on slopes ≥ 30°',{s:fmt(maxS),d:fmt(bdist.slice(2).reduce((a,b)=>a+b,0)/1000,2)}));
     {const trapKm=[];for(let i=0;i<pts.length;i+=3){const p=pts[i],m=30/111320,mx=m/Math.cos(p[1]*D2R),e0=elevSync(p[0],p[1]);const lap=(elevSync(p[0]+mx,p[1])+elevSync(p[0]-mx,p[1])+elevSync(p[0],p[1]+m)+elevSync(p[0],p[1]-m))/4-e0;
       if(lap>2.7&&(slope[i]>=12||expo[i]>=30)){const k=fmt(dist[i]/1000,1);if(!trapKm.includes(k))trapKm.push(k)}}
@@ -1535,13 +1649,14 @@ async function analyze(coords,name,quiet,meta){
   const VC=['#52b947','#f7941e','#e8452c'];
   let hrs=(upKm+up/100)/4+dnKm/10+dn/2500;
   const band=elev.map(e=>isNaN(e)?2:bandOf(e)),lvlA=band.map(b=>L?L[b].lvl:0),tcum=[0];
-  for(let i=1;i<pts.length;i++){const h=(dist[i]-dist[i-1])/1000,dz=(elev[i]-elev[i-1])||0;const upLeg=modesD?modesD[i]!=='d':dz>=-0.5;tcum.push(tcum[i-1]+(upLeg?(h+Math.max(0,dz)/100)/4:h/10+Math.max(0,-dz)/2500))}
+  for(let i=1;i<pts.length;i++){const h=(dist[i]-dist[i-1])/1000,dz=(elev[i]-elev[i-1])||0;const upLeg=modesD?modesD[i]!=='d':dz>=-0.5;const boot=upLeg&&TC.sus[i]>=33?1.6:1,cautious=!upLeg&&TC.sus[i]>=38?2:1;tcum.push(tcum[i-1]+(upLeg?boot*(h+Math.max(0,dz)/100)/4:cautious*(h/10+Math.max(0,-dz)/2500)))}
   hrs=tcum[tcum.length-1];
-  const wasR=R&&R.coords===coords;R={coords,name,pts,dist,elev,slope,asp,expo,sec,total,up,dn,maxS,ates,RR,keyLvl,v,head,hrs,band,lvlA,tcum,probAsp,allWet:!!allWet,traps:trapsOn.slice(),meta,modesD,L,expoPct,bdist};
+  const wasR=R&&R.coords===coords;R={TC,coords,name,pts,dist,elev,slope,asp,expo,sec,total,up,dn,maxS,ates,RR,keyLvl,v,head,hrs,band,lvlA,tcum,probAsp,allWet:!!allWet,traps:trapsOn.slice(),meta,modesD,L,expoPct,bdist};
   drawRoute(!quiet&&!wasR);drawRouteWps();if($('plan').classList.contains('open'))renderPlan();
   $('rOut').innerHTML=`
   <div class="btns" style="margin-bottom:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn pri big" id="rPlan">${esc(t('Game plan'))}</button><button class="btn big" id="rPlay"><svg class="bi" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5Z" fill="currentColor" stroke="none"/></svg>${esc(t('Play route'))}</button></div>
   <div class="vbox" style="background:${VC[v]};color:${v===2?'#fff':'#111'}"><h2>${esc(t(head))}</h2><p>${why.map(esc).join('<br>')||t('No steep slopes on or above the route.')}</p></div>
+  ${terrainCard(TC,total,dist)}
   <div class="card"><div class="row" style="min-height:0;margin-bottom:8px"><input type="text" id="rName" value="${esc(name)}" aria-label="Route name"><button class="btn" id="rSave">Save</button></div>
    <div class="kv"><div><b>${fmt(total/1000,1)}</b><span>km</span></div><div><b>${fmt(up)}</b><span>${esc(t('m up · {d} down',{d:fmt(dn)}))}</span></div><div><b>${fmt(Math.max(...elev.filter(x=>!isNaN(x))))}</b><span>m high point</span></div>
    <div><b>${fmt(maxS)}°</b><span>max slope</span></div><div><b>${t(ATES[ates])}</b><span>terrain (ATES-style)</span></div><div><b>${Math.floor(hrs)}h${String(Math.round(hrs%1*60)).padStart(2,'0')}</b><span>rough time</span></div></div></div>
@@ -1562,6 +1677,7 @@ async function analyze(coords,name,quiet,meta){
   if(PB.open){$('hudName').textContent=R.name;PB.d=Math.min(PB.d,R.total);pbUpdate(false)}
   $('rPlay').onclick=()=>pbOpen();$('rGpx').onclick=exportGpx;$('rEdit').onclick=()=>startDraw(R.meta.ed||edFromCoords(R.coords,R.meta.modes));$('rPlan').onclick=openPlan;$('rShare').onclick=()=>shareRoute(R);
   $('rClear').onclick=()=>{pbClose();R=null;rwMk.forEach(m=>m.remove());rwMk=[];$('rOut').innerHTML='';$('rEmpty').style.display='';setRouteData({type:'FeatureCollection',features:[]});map.getSource('hl').setData({type:'FeatureCollection',features:[]});updatePlan()};
+  document.querySelectorAll('.chkrow[data-i]').forEach(el=>el.onclick=()=>{const p=R.pts[+el.dataset.i];map.flyTo({center:p,zoom:15.2,pitch:S.is3d?60:0,padding:PAD(),duration:900});map.getSource('hl').setData({type:'FeatureCollection',features:[{type:'Feature',properties:{},geometry:{type:'Point',coordinates:p}}]});if(!DESK())setSheet('min')});
   document.querySelectorAll('.sect[data-a]').forEach(el=>el.onclick=()=>{const a=+el.dataset.a,b=+el.dataset.b,ps=R.pts.slice(a,b+1);const bb=ps.reduce((m,p)=>[Math.min(m[0],p[0]),Math.min(m[1],p[1]),Math.max(m[2],p[0]),Math.max(m[3],p[1])],[180,90,-180,-90]);map.fitBounds([[bb[0],bb[1]],[bb[2],bb[3]]],{padding:PAD(),maxZoom:15.5,pitch:S.is3d?60:0});if(!DESK())setSheet('min')});
   if(!quiet){const bb=coords.reduce((m,p)=>[Math.min(m[0],p[0]),Math.min(m[1],p[1]),Math.max(m[2],p[0]),Math.max(m[3],p[1])],[180,90,-180,-90]);map.fitBounds([[bb[0],bb[1]],[bb[2],bb[3]]],{padding:PAD(),maxZoom:14.5,pitch:S.is3d?55:0})}
   updatePlan();
@@ -1647,6 +1763,7 @@ function renderPlan(){if(!R)return;const P=planData(),z=P.z,VC=['#52b947','#f794
   const late=P.turn!=null&&P.hiEta>P.turn;
   let html=`<div class="phero" style="background:${VC[v]};color:${v===2?'#fff':'#111'}"><div style="font-size:13px;font-weight:700;opacity:.8">${esc(dstr)} · ${esc(z.name)}</div><h2>${esc(R.name)}</h2><div style="margin-top:6px;font-weight:700">${esc(t(R.head))}</div>
    <div class="meta"><span>${fmt(R.total/1000,1)} km</span><span>+${fmt(R.up)} m</span><span>⏱ ${hm(R.hrs)}</span><span>${t('max')} ${fmt(R.maxS)}°</span><span>${lv?lv+' '+esc(t(DNAME[lv])):'–'}</span><span>${esc(t(['','Simple','Challenging','Complex'][R.ates]))}</span></div></div>`;
+  if(R.TC)html+=`<section class="pc" style="--i:${++i}">${terrainCard(R.TC,R.total,R.dist).replace('class="card tcard"','class="tcard"')}</section>`;
   if(R.meta.desc)html+=card(t('Notes'),`<p style="margin:0">${esc(R.meta.desc)}</p>`);
   html+=card(t('Timeline'),`${late?`<div class="callout" style="background:#e8452c;color:#fff">${esc(t('You reach the high point after the turnaround time. Start earlier or shorten the route.'))}</div>`:''}
    <div class="small muted" style="margin-bottom:8px">${P.sunrise!=null?`☀ ${hhmm(P.sunrise)} – ${hhmm(P.sunset)} · `:''}${esc(t('Turnaround'))}: <b style="color:var(--ink)">${P.turn!=null?hhmm(P.turn):'–'}</b> · ${esc(t('Back by'))} <b style="color:var(--ink)">${hhmm(P.end)}</b></div>
@@ -1662,7 +1779,7 @@ function renderPlan(){if(!R)return;const P=planData(),z=P.z,VC=['#52b947','#f794
   html+=card(t('Team & emergency'),`<ul class="bul"><li>${esc(t('Party'))}: ${esc(party||'—')} · ${esc(t({solo:'Solo / no spacing',small:'2–4 people',large:'5+ people'}[S.grp]))}</li><li>${esc(t('Contact if overdue'))}: ${esc(contact||'—')}</li><li>${esc(t('Start point'))}: ${R.coords[0][1].toFixed(5)}, ${R.coords[0][0].toFixed(5)}</li><li><b>110</b> ${esc(t('police (mountain rescue)'))} · <b>119</b> ${esc(t('fire / ambulance'))}</li><li>${esc(t('Transceiver check at the car, then again before the first slope.'))}</li></ul>`);
   html+=`<p class="tiny muted">${esc(t('Generated from forecasts and terrain data. Not an official avalanche forecast — your observations on the day come first.'))}</p>`;
   $('planBody').innerHTML=html}
-function planText(){const P=planData();const L=[`🧭 ${t('Game plan')} — ${R.name}`,`${P.z.name} · ${new Date(P.T+9*3.6e6).toISOString().slice(0,10)}`,`${t(R.head)}`,`${fmt(R.total/1000,1)} km · +${fmt(R.up)} m · ${hm(R.hrs)} · ${t('max')} ${fmt(R.maxS)}° · ${R.keyLvl} ${t(DNAME[R.keyLvl]||'')}`,'',`${t('Timeline')}:`];
+function planText(){const P=planData();const TCL=R.TC?[`${t('Terrain check')}: ${t(R.TC.verdict)}`,...R.TC.legs.map(l=>`  ${l.m==='u'?'↑':'↓'} ${t(l.m==='u'?'Skin up':'Ski down')} ${fmt(l.len/1000,1)} km, ${t('max sustained {s}°',{s:fmt(l.mx)})} → ${t(l.g.label)}`),...R.TC.checks.filter(c=>c.sev>=1).map(c=>`  ${c.ic} km ${c.km}: ${c.txt}`),'']:[];const L=[`🧭 ${t('Game plan')} — ${R.name}`,`${P.z.name} · ${new Date(P.T+9*3.6e6).toISOString().slice(0,10)}`,`${t(R.head)}`,`${fmt(R.total/1000,1)} km · +${fmt(R.up)} m · ${hm(R.hrs)} · ${t('max')} ${fmt(R.maxS)}° · ${R.keyLvl} ${t(DNAME[R.keyLvl]||'')}`,'',...TCL,`${t('Timeline')}:`];
   P.ev.forEach(e=>L.push(`${hhmm(e.eta)}  ${e.ic} ${e.title} — ${e.sub||''}`));L.push(`${t('Turnaround')}: ${P.turn!=null?hhmm(P.turn):'–'} · ${t('Back by')} ${hhmm(P.end)}`,'',`${t('Terrain strategy')}:`);strategy().forEach(x=>L.push('• '+x));
   L.push('',`${t('Go / no-go triggers')}:`);triggers().forEach(x=>L.push('• '+x));L.push('','110 / 119');return L.join('\n')}
 function openPlan(){if(!R)return;renderPlan();openModal('plan')}
