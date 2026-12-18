@@ -354,6 +354,45 @@ table.raw th{position:sticky;top:0;background:var(--bg2)}
 #toast{position:fixed;left:50%;bottom:calc(50vh);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:999px;font-weight:700;z-index:20;display:none}
 #loadErr{position:fixed;inset:0;display:none;place-items:center;text-align:center;padding:30px;z-index:30;background:var(--bg)}
 </style>
+<style>
+#hud{position:fixed;z-index:6;display:none;background:#0b1433ee;border:1px solid var(--line);border-radius:14px;padding:10px 12px;box-shadow:0 8px 24px #0008;left:10px;right:66px;top:calc(var(--safe-t) + 60px)}
+#hud.open,#pbar.open{display:block}
+#hud .hg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#hud .hg div{background:var(--bg2);border-radius:8px;padding:5px 7px}
+#hud .hg b{display:block;font:800 17px/1.1 "Red Hat Display"}
+#hud .hg span{font-size:11px;color:var(--mute)}
+#hudTop{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:13px}
+#hudTop b{font:800 15px "Red Hat Display";flex:1}
+#hudLvl{border-radius:7px;padding:2px 8px;font-weight:800;font-size:12px;color:#111}
+#hudWarn{margin-top:6px;font-size:13px;font-weight:700;border-radius:8px;padding:6px 8px;display:none}
+#pbar{position:fixed;z-index:8;display:none;left:8px;right:8px;bottom:calc(118px + var(--safe-b) + 8px);background:#0b1433f2;border:1px solid var(--line);border-radius:14px;padding:8px 10px;box-shadow:0 8px 24px #0008}
+#pbar .pc{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#pbar button{border:1px solid var(--line);background:var(--bg3);border-radius:10px;min-width:42px;min-height:40px;font-weight:800;padding:0 8px}
+#pbar button.on,#pbPlay{background:var(--acc)!important;color:#04202a;border-color:var(--acc)!important}
+#pbar .sp{display:flex;gap:3px;margin-left:auto}
+#pbar .sp button{min-width:38px;font-size:12px;padding:0 6px}
+#pbScrub{width:100%;margin:6px 0 2px;accent-color:var(--acc)}
+#pbTime{font-size:12px;color:var(--mute);display:flex;justify-content:space-between}
+@media(min-width:900px){#hud{left:60px;right:auto;width:330px;top:calc(var(--safe-t) + 96px)}#pbar{left:60px;right:500px;bottom:40px}}
+</style>
+<div id="hud" aria-live="polite">
+  <div id="hudTop"><b id="hudName"></b><span id="hudLvl"></span></div>
+  <div class="hg" id="hudGrid"></div>
+  <div id="hudWarn"></div>
+</div>
+<div id="pbar" role="region" aria-label="Playback">
+  <div class="pc">
+    <button id="pbRestart" title="Restart" aria-label="Restart">⏮</button>
+    <button id="pbBack" title="Back" aria-label="Back">⏪</button>
+    <button id="pbPlay" title="Play / pause" aria-label="Play / pause">▶</button>
+    <button id="pbFwd" title="Forward" aria-label="Forward">⏩</button>
+    <button id="pbFollow" class="on" title="Follow camera" aria-label="Follow camera">🎥</button>
+    <div class="sp" id="pbSpeed"></div>
+    <button id="pbClose" title="Close" aria-label="Close">✕</button>
+  </div>
+  <input type="range" id="pbScrub" min="0" max="1000" value="0" aria-label="Position">
+  <div id="pbTime"><span id="pbL"></span><span id="pbR"></span></div>
+</div>
 <div id="toast"></div>
 <div id="readout"></div>
 <div id="hint"><span>Two-finger scroll: pan · Pinch: zoom · Shift + scroll: rotate · Option/Alt + scroll: tilt · Right-drag: tilt · Arrows / + −: move</span><br><span id="hintDraw"></span><button id="hintX" style="border:0;background:none;color:var(--acc);padding:0;font-size:12px">Hide tips</button></div>
@@ -385,11 +424,15 @@ const DADV=['',
  'Avoid all avalanche terrain.'];
 
 /* ---------- settings ---------- */
-const DEF={aspect:false,aspOp:0.55,aspMin:15,beta:false,lang:null,wheel:'auto',cursorRead:true,hint:true,zone:'asahi',day:0,base:'std',slope:true,risky:false,hill:true,amedas:true,is3d:true,model:'best_match',slopeOp:0.6,slopeMin:27,exag:1.3,demSrc:'auto',grp:'small',spacing:false,override:[0,0,0],probAsp:[],chartBand:0};
+const DEF={pbSpeed:1,aspect:false,aspOp:0.55,aspMin:15,beta:false,lang:null,wheel:'auto',cursorRead:true,hint:true,zone:'asahi',day:0,base:'std',slope:true,risky:false,hill:true,amedas:true,is3d:true,model:'best_match',slopeOp:0.6,slopeMin:27,exag:1.3,demSrc:'auto',grp:'small',spacing:false,override:[0,0,0],probAsp:[],chartBand:0};
 const S=Object.assign({},DEF,ls.get('nadare.s',{}));
 const save=()=>ls.set('nadare.s',S);
 /* ---------- i18n: English key → [Español, Català, 日本語] ---------- */
 const DICT={
+'Play route':['Reproducir ruta','Reprodueix la ruta','ルートを再生'],'Restart':['Reiniciar','Reinicia','最初から'],'Back':['Atrás','Enrere','戻る'],'Forward':['Adelante','Endavant','進む'],'Play / pause':['Reproducir / pausa','Reprodueix / pausa','再生 / 一時停止'],'Follow camera':['Cámara de seguimiento','Càmera de seguiment','追従カメラ'],'Close':['Cerrar','Tanca','閉じる'],'Position':['Posición','Posició','位置'],'Playback':['Reproducción','Reproducció','再生'],
+'m elevation':['m altitud','m altitud','m 標高'],'slope underfoot':['pendiente bajo los pies','pendent sota els peus','足元の斜度'],'aspect':['orientación','orientació','方位'],'steepest above':['más empinado encima','més dret a sobre','上部の最大斜度'],'band':['franja','franja','標高帯'],'elapsed (est.)':['tiempo (est.)','temps (est.)','経過 (推定)'],'km to go':['km restantes','km restants','残り km'],
+'Avalanche terrain underfoot ({s}°)':['Terreno de aludes bajo los pies ({s}°)','Terreny d\'allaus sota els peus ({s}°)','足元が雪崩地形 ({s}°)'],'Slopes ≥ 30° above you — exposed to avalanches from above':['Laderas ≥ 30° encima — expuesto a aludes desde arriba','Vessants ≥ 30° a sobre — exposat a allaus des de dalt','上部に30°以上の斜面 — 上からの雪崩に露出'],
+"Faces today's problem aspect":['Orientación problemática de hoy','Orientació problemàtica d\'avui','今日の危険方位'],'Low-angle terrain, nothing steep above':['Terreno poco inclinado, nada empinado encima','Terreny poc inclinat, res de dret a sobre','緩斜面、上部にも急斜面なし'],
 'Slope aspect':['Orientación de la pendiente','Orientació del pendent','斜面方位'],'Aspect shading opacity':['Opacidad de la orientación','Opacitat de l\'orientació','方位表示の不透明度'],'Show aspect from':['Mostrar orientación desde','Mostra l\'orientació des de','方位を表示する斜度'],
 'Colour = direction the slope faces':['Color = hacia dónde mira la ladera','Color = cap on mira el vessant','色＝斜面の向き'],'Aspects of steep terrain (≥ 30°) on route':['Orientaciones del terreno empinado (≥ 30°) en la ruta','Orientacions del terreny dret (≥ 30°) a la ruta','ルート上の急斜面（30°以上）の方位'],
 'problem aspect':['orientación problemática','orientació problemàtica','危険方位'],'No slopes ≥ 30° on the route.':['No hay laderas ≥ 30° en la ruta.','No hi ha vessants ≥ 30° a la ruta.','ルート上に30°以上の斜面はありません。'],
@@ -632,6 +675,7 @@ try{map=new maplibregl.Map({
       aspect:{type:'raster',tiles:['aspect://{z}/{x}/{y}?v=0'],tileSize:256,minzoom:10,maxzoom:DEMZ},
       route:{type:'geojson',data:{type:'FeatureCollection',features:[]}},
       verts:{type:'geojson',data:{type:'FeatureCollection',features:[]}},
+      pb:{type:'geojson',data:{type:'FeatureCollection',features:[]}},
       hl:{type:'geojson',data:{type:'FeatureCollection',features:[]}}
     },
     layers:[
@@ -650,6 +694,7 @@ try{map=new maplibregl.Map({
       {id:'route-casing',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#0b1433','line-width':8}},
       {id:'route',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-width':5,'line-color':['case',['has','s'],['step',['get','s'],'#4fc1c6',25,'#9fe3e6',30,'#f5e04a',35,'#f7941e',40,'#e8452c',45,'#b0227e'],'#4fc1c6']}},
       {id:'verts',type:'circle',source:'verts',paint:{'circle-radius':6,'circle-color':'#fff','circle-stroke-color':'#0b1433','circle-stroke-width':2}},
+      {id:'pb',type:'line',source:'pb',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ffffff','line-width':3,'line-opacity':0.9}},
       {id:'hl',type:'circle',source:'hl',paint:{'circle-radius':8,'circle-color':'#4fc1c6','circle-stroke-color':'#fff','circle-stroke-width':3}}
     ]
   }
@@ -954,7 +999,7 @@ async function analyze(coords,name,quiet){
   /* overhead exposure: steep slopes above within 250 m */
   const expo=new Array(pts.length).fill(0);
   for(let i=0;i<pts.length;i+=2){let mx=0;for(let b=0;b<360;b+=22.5)for(let r=40;r<=250;r+=35){const q=dest(pts[i],b,r);const e=elevSync(q[0],q[1]);if(e>elev[i]+15){const s=slopeSync(q[0],q[1])[0];if(s>=30&&s>mx)mx=s}}expo[i]=mx;if(i+1<pts.length)expo[i+1]=mx}
-  let up=0,dn=0,upKm=0,dnKm=0;for(let i=1;i<pts.length;i++){const d=elev[i]-elev[i-1],h=dist[i]-dist[i-1];if(isNaN(d))continue;if(d>0){up+=d;upKm+=h/1000}else{dn-=d;dnKm+=h/1000}}
+  let up=0,dn=0,upKm=0,dnKm=0;for(let i=1;i<pts.length;i++){const d=elev[i]-elev[i-1],h=dist[i]-dist[i-1];if(isNaN(d))continue;if(d>=-0.5){up+=Math.max(0,d);upKm+=h/1000}else{dn-=d;dnKm+=h/1000}}
   const z=zone(),bandOf=e=>{const b=z.bands;return e>=(b[0]+b[1])/2?0:e>=(b[1]+b[2])/2?1:2};
   const L=A.length&&A[0]?A:null;
   const bins=[[0,25,'#4fc1c6','<25°'],[25,30,'#9fe3e6','25–30°'],[30,35,'#f5e04a','30–35°'],[35,40,'#f7941e','35–40°'],[40,45,'#e8452c','40–45°'],[45,90,'#b0227e','45°+']];
@@ -997,9 +1042,12 @@ async function analyze(coords,name,quiet){
   const aspD=new Array(8).fill(0);for(let i=1;i<pts.length;i++)if(slope[i]>=30)aspD[aspIdx(asp[i])]+=dist[i]-dist[i-1];
   const VC=['#52b947','#f7941e','#e8452c'];
   const hrs=(upKm+up/100)/4+dnKm/10+dn/2500;
-  R={coords,name,pts,dist,elev,slope,asp,expo,sec,total,up,dn,maxS,ates,RR,keyLvl,v,head,hrs};
+  const band=elev.map(e=>isNaN(e)?2:bandOf(e)),lvlA=band.map(b=>L?L[b].lvl:0),tcum=[0];
+  for(let i=1;i<pts.length;i++){const h=(dist[i]-dist[i-1])/1000,dz=(elev[i]-elev[i-1])||0;tcum.push(tcum[i-1]+(dz>=-0.5?(h+Math.max(0,dz)/100)/4:h/10-dz/2500))}
+  R={coords,name,pts,dist,elev,slope,asp,expo,sec,total,up,dn,maxS,ates,RR,keyLvl,v,head,hrs,band,lvlA,tcum,probAsp,allWet:!!allWet};
   drawRoute();
   $('rOut').innerHTML=`
+  <button class="btn pri" id="rPlay" style="width:100%;margin-bottom:12px;min-height:48px;font-size:16px">▶ ${esc(t('Play route'))}</button>
   <div class="vbox" style="background:${VC[v]};color:${v===2?'#fff':'#111'}"><h2>${esc(t(head))}</h2><p>${why.map(esc).join('<br>')||t('No steep slopes on or above the route.')}</p></div>
   <div class="card"><div class="row" style="min-height:0;margin-bottom:8px"><input type="text" id="rName" value="${esc(name)}" aria-label="Route name"><button class="btn" id="rSave">Save</button></div>
    <div class="kv"><div><b>${fmt(total/1000,1)}</b><span>km</span></div><div><b>${fmt(up)}</b><span>${esc(t('m up · {d} down',{d:fmt(dn)}))}</span></div><div><b>${fmt(Math.max(...elev.filter(x=>!isNaN(x))))}</b><span>m high point</span></div>
@@ -1018,12 +1066,63 @@ async function analyze(coords,name,quiet){
   $('rEmpty').style.display='none';
   drawProfile();
   $('rSave').onclick=()=>{R.name=$('rName').value||R.name;const rs=ls.get('nadare.routes',[]);const i=rs.findIndex(r=>r.name===R.name);const rec={name:R.name,coords:R.coords,zone:S.zone,t:Date.now()};if(i>=0)rs[i]=rec;else rs.unshift(rec);ls.set('nadare.routes',rs);renderSaved();toast('Saved')};
-  $('rGpx').onclick=exportGpx;$('rEdit').onclick=()=>{startDraw();dpts=R.coords.slice();setVerts()};
-  $('rClear').onclick=()=>{R=null;$('rOut').innerHTML='';$('rEmpty').style.display='';setRouteData({type:'FeatureCollection',features:[]});map.getSource('hl').setData({type:'FeatureCollection',features:[]});updatePlan()};
+  if(PB.open){$('hudName').textContent=R.name;PB.d=Math.min(PB.d,R.total);pbUpdate(false)}
+  $('rPlay').onclick=()=>pbOpen();$('rGpx').onclick=exportGpx;$('rEdit').onclick=()=>{startDraw();dpts=R.coords.slice();setVerts()};
+  $('rClear').onclick=()=>{pbClose();R=null;$('rOut').innerHTML='';$('rEmpty').style.display='';setRouteData({type:'FeatureCollection',features:[]});map.getSource('hl').setData({type:'FeatureCollection',features:[]});updatePlan()};
   document.querySelectorAll('.sect[data-a]').forEach(el=>el.onclick=()=>{const a=+el.dataset.a,b=+el.dataset.b,ps=R.pts.slice(a,b+1);const bb=ps.reduce((m,p)=>[Math.min(m[0],p[0]),Math.min(m[1],p[1]),Math.max(m[2],p[0]),Math.max(m[3],p[1])],[180,90,-180,-90]);map.fitBounds([[bb[0],bb[1]],[bb[2],bb[3]]],{padding:PAD(),maxZoom:15.5,pitch:S.is3d?60:0});if(!DESK())setSheet('min')});
   if(!quiet){const bb=coords.reduce((m,p)=>[Math.min(m[0],p[0]),Math.min(m[1],p[1]),Math.max(m[2],p[0]),Math.max(m[3],p[1])],[180,90,-180,-90]);map.fitBounds([[bb[0],bb[1]],[bb[2],bb[3]]],{padding:PAD(),maxZoom:14.5,pitch:S.is3d?55:0})}
   updatePlan();
 }
+/* ---------- route playback ---------- */
+const PB={open:false,playing:false,d:0,speed:1,follow:true,brg:null,last:0,raf:0,lastDraw:0};
+const SPEEDS=[0.5,1,2,5,10],BASE=100; /* 1x = 100 m of trail per second */
+function pbIdx(d){const D=R.dist;let lo=0,hi=D.length-1;while(lo<hi){const m=(lo+hi)>>1;if(D[m]<d)lo=m+1;else hi=m}return Math.max(1,lo)}
+function pbAt(d){const i=pbIdx(d),D=R.dist,f=D[i]>D[i-1]?(d-D[i-1])/(D[i]-D[i-1]):0,a=R.pts[i-1],b=R.pts[i];
+  return {i,pt:[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f],lerp:arr=>{const x=arr[i-1],y=arr[i];return isNaN(x)?y:isNaN(y)?x:x+(y-x)*f}}}
+function brgTo(a,b){const y=Math.sin((b[0]-a[0])*D2R)*Math.cos(b[1]*D2R),x=Math.cos(a[1]*D2R)*Math.sin(b[1]*D2R)-Math.sin(a[1]*D2R)*Math.cos(b[1]*D2R)*Math.cos((b[0]-a[0])*D2R);return (Math.atan2(y,x)/D2R+360)%360}
+function hm(h){const m=Math.max(0,Math.round(h*60));return Math.floor(m/60)+'h'+String(m%60).padStart(2,'0')}
+function pbRenderSpeeds(){$('pbSpeed').innerHTML=SPEEDS.map(v=>`<button data-sp="${v}" class="${v===PB.speed?'on':''}">${v}×</button>`).join('');$('pbSpeed').querySelectorAll('button').forEach(b=>b.onclick=()=>{PB.speed=+b.dataset.sp;S.pbSpeed=PB.speed;save();pbRenderSpeeds()})}
+function pbOpen(){if(!R)return;if(drawing)endDraw();PB.open=true;PB.d=0;PB.brg=null;PB.speed=+S.pbSpeed||1;$('hud').classList.add('open');$('pbar').classList.add('open');$('hudName').textContent=R.name;pbRenderSpeeds();
+  if(!DESK())setSheet('min');$('readout').style.display='none';$('hint').style.visibility='hidden';pbUpdate(true);pbPlay(true)}
+function pbClose(){if(!PB.open)return;pbPlay(false);PB.open=false;$('hud').classList.remove('open');$('pbar').classList.remove('open');$('hint').style.visibility='';if(MAPOK){map.getSource('pb').setData({type:'FeatureCollection',features:[]});map.getSource('hl').setData({type:'FeatureCollection',features:[]})}status('')}
+function pbPlay(on){if(on&&PB.d>=R.total-1)PB.d=0;PB.playing=on;$('pbPlay').textContent=on?'⏸':'▶';cancelAnimationFrame(PB.raf);if(on){PB.last=performance.now();PB.raf=requestAnimationFrame(pbTick)}}
+function pbTick(now){if(!PB.playing||!R)return;const dt=Math.min(0.1,(now-PB.last)/1000);PB.last=now;PB.d=Math.min(R.total,PB.d+dt*BASE*PB.speed);pbUpdate(false,dt);
+  if(PB.d>=R.total){pbPlay(false);return}PB.raf=requestAnimationFrame(pbTick)}
+function pbSeek(d){PB.d=Math.max(0,Math.min(R.total,d));PB.brg=null;pbUpdate(true)}
+function pbUpdate(jump,dt){
+  const P=pbAt(PB.d),i=P.i,pt=P.pt,e=P.lerp(R.elev),sl=R.slope[i]||0,as=R.asp[i],ex=R.expo[i]||0,b=R.band[i],lv=R.lvlA[i],tm=P.lerp(R.tcum);
+  /* camera */
+  if(MAPOK){map.getSource('hl').setData({type:'FeatureCollection',features:[{type:'Feature',properties:{},geometry:{type:'Point',coordinates:pt}}]});
+    if(PB.follow){const ah=pbAt(Math.min(R.total,PB.d+180)).pt,bh=pbAt(Math.max(0,PB.d-40)).pt;let tb=brgTo(bh,ah);
+      if(PB.brg==null)PB.brg=tb;else{let df=((tb-PB.brg+540)%360)-180;PB.brg=(PB.brg+df*Math.min(1,(dt||0.016)*1.6)+360)%360}
+      const opt={center:pt,bearing:PB.brg,pitch:S.is3d?64:0,zoom:Math.max(13.8,Math.min(15.2,map.getZoom()<13?14.6:map.getZoom()))};
+      if(jump)map.easeTo(Object.assign(opt,{duration:600}));else map.jumpTo(opt)}
+    const now=performance.now();if(jump||now-PB.lastDraw>90){PB.lastDraw=now;const tr=R.pts.slice(0,i).concat([pt]);map.getSource('pb').setData({type:'FeatureCollection',features:tr.length>1?[{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:tr}}]:[]})}}
+  /* hud */
+  const z=zone(),sc=sl>=45?'#b0227e':sl>=40?'#e8452c':sl>=35?'#f7941e':sl>=30?'#f5e04a':sl>=25?'#9fe3e6':'#4fc1c6';
+  $('hudLvl').textContent=lv?`${lv} ${t(DNAME[lv])}`:'–';$('hudLvl').style.background=DCOL[lv]||'#777';$('hudLvl').style.color=lv>=4?'#fff':'#111';
+  $('hudGrid').innerHTML=[[fmt(PB.d/1000,2),'km'],[fmt(e),t('m elevation')],[`<span style="color:${sc}">${fmt(sl)}°</span>`,t('slope underfoot')],[esc(ASP[aspIdx(as)]),t('aspect')],
+    [ex>=30?`<span style="color:#ff8a78">${fmt(ex)}°</span>`:'–',t('steepest above')],[esc(t(z.bandNames[b])),t('band')],[hm(tm),t('elapsed (est.)')],[fmt((R.total-PB.d)/1000,1),t('km to go')]]
+    .map(x=>`<div><b>${x[0]}</b><span>${esc(x[1])}</span></div>`).join('');
+  const w=[];if(sl>=30)w.push(t('Avalanche terrain underfoot ({s}°)',{s:fmt(sl)}));if(ex>=30)w.push(t('Slopes ≥ 30° above you — exposed to avalanches from above'));
+  if(sl>=30&&(R.probAsp.includes(aspIdx(as))||R.allWet))w.push(t("Faces today's problem aspect"));
+  const hw=$('hudWarn');if(w.length){hw.style.display='block';const red=sl>=35||(sl>=30&&lv>=3)||(ex>=35&&lv>=3);hw.style.background=red?'#e8452c':'#f7941e';hw.style.color=red?'#fff':'#111';hw.innerHTML=w.map(esc).join('<br>')}
+  else{hw.style.display='block';hw.style.background='#173b2a';hw.style.color='#bff0c9';hw.textContent=t('Low-angle terrain, nothing steep above')}
+  /* bar */
+  $('pbScrub').value=Math.round(PB.d/R.total*1000);$('pbL').textContent=`${fmt(PB.d/1000,2)} / ${fmt(R.total/1000,2)} km`;$('pbR').textContent=`${hm(tm)} / ${hm(R.tcum[R.tcum.length-1])} · ${PB.speed}×`;
+  /* profile cursor */
+  const l=$('pcur');if(l){const svg=$('prof'),W=svg.viewBox.baseVal&&svg.viewBox.baseVal.width||320,x=34+PB.d/R.total*(W-38);l.setAttribute('x1',x);l.setAttribute('x2',x);l.setAttribute('visibility','visible')}
+}
+$('pbPlay').onclick=()=>pbPlay(!PB.playing);$('pbRestart').onclick=()=>{pbSeek(0)};$('pbBack').onclick=()=>pbSeek(PB.d-Math.max(200,R.total*0.1));$('pbFwd').onclick=()=>pbSeek(PB.d+Math.max(200,R.total*0.1));
+$('pbClose').onclick=pbClose;$('pbFollow').onclick=()=>{PB.follow=!PB.follow;$('pbFollow').classList.toggle('on',PB.follow);PB.brg=null};
+$('pbScrub').addEventListener('input',e=>{if(!R)return;pbSeek(+e.target.value/1000*R.total)});
+$('pbScrub').addEventListener('pointerdown',()=>{PB.wasPlaying=PB.playing;pbPlay(false)});$('pbScrub').addEventListener('pointerup',()=>{if(PB.wasPlaying)pbPlay(true)});
+addEventListener('keydown',e=>{if(!PB.open||/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;
+  if(e.key===' '){e.preventDefault();e.stopImmediatePropagation();pbPlay(!PB.playing)}else if(e.key==='ArrowLeft'&&!e.shiftKey){e.preventDefault();e.stopImmediatePropagation();pbSeek(PB.d-Math.max(100,R.total*0.05))}
+  else if(e.key==='ArrowRight'&&!e.shiftKey){e.preventDefault();e.stopImmediatePropagation();pbSeek(PB.d+Math.max(100,R.total*0.05))}else if(e.key==='Escape'){e.stopImmediatePropagation();pbClose()}
+  else if(e.key===','||e.key==='<'){const k=SPEEDS.indexOf(PB.speed);PB.speed=SPEEDS[Math.max(0,k-1)];pbRenderSpeeds()}else if(e.key==='.'||e.key==='>'){const k=SPEEDS.indexOf(PB.speed);PB.speed=SPEEDS[Math.min(SPEEDS.length-1,k+1)];pbRenderSpeeds()}},true);
+if(MAPOK)map.on('dragstart',()=>{if(PB.open&&PB.follow&&PB.playing){PB.follow=false;$('pbFollow').classList.remove('on')}});
+
 function drawRoute(){if(!R)return;const f=[];for(let i=1;i<R.pts.length;i++)f.push({type:'Feature',properties:{s:Math.round(R.slope[i]||0)},geometry:{type:'LineString',coordinates:[R.pts[i-1],R.pts[i]]}});setRouteData({type:'FeatureCollection',features:f})}
 function drawProfile(){const svg=$('prof');if(!svg||!R)return;const W=svg.clientWidth||320,H=140,pl=34,pb=16,pt=6,cw=W-pl-4,ch=H-pt-pb;
   const el=R.elev.filter(x=>!isNaN(x));const e0=Math.floor(Math.min(...el)/50)*50,e1=Math.ceil(Math.max(...el)/50)*50||e0+100;
