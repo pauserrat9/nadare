@@ -107,7 +107,15 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 <style>
 #sheet{position:fixed;left:0;right:0;bottom:0;z-index:7;background:var(--bg);border-top:1px solid var(--line);border-radius:18px 18px 0 0;box-shadow:0 -10px 30px #0007;display:flex;flex-direction:column;height:46vh;transition:height .25s ease;padding-bottom:var(--safe-b)}
 #sheet.min{height:118px}#sheet.max{height:calc(100vh - var(--safe-t) - 56px)}
-@media(min-width:900px){#sheet{left:auto;top:calc(var(--safe-t) + 60px);right:66px;width:420px;height:auto!important;bottom:12px;border-radius:18px;border:1px solid var(--line)}#grab{display:none!important}}
+@media(min-width:900px){#sheet{left:auto;top:calc(var(--safe-t) + 60px);right:66px;width:420px;height:auto!important;bottom:12px;border-radius:18px;border:1px solid var(--line)}
+#sheet.min{bottom:auto}#sheet.min #panes{display:none}#grab span{width:60px}
+#layers{z-index:9}#drawbar{right:500px;max-width:560px}#hint{display:block!important}}
+.maplibregl-ctrl-top-left{top:calc(var(--safe-t) + 96px)}
+@media (pointer:coarse){.maplibregl-ctrl-top-left{display:none}}
+#hint{display:none;position:fixed;left:10px;bottom:34px;z-index:4;font-size:12px;color:var(--mute);background:#0b1433d9;border-radius:8px;padding:6px 9px;line-height:1.5}
+#hint b{color:var(--ink);font-weight:600}
+#readout{position:fixed;z-index:4;pointer-events:none;font:600 12px/1.3 "Red Hat Text";background:#0b1433e6;color:#fff;border:1px solid var(--line);border-radius:6px;padding:3px 7px;display:none;white-space:nowrap}
+.drawing .maplibregl-canvas-container{cursor:crosshair}
 #grab{border:0;background:none;padding:8px 0 2px;display:grid;place-items:center;min-height:22px}
 #grab span{width:44px;height:5px;border-radius:3px;background:var(--line)}
 #tabs{display:flex;gap:4px;padding:4px 10px 8px;border-bottom:1px solid var(--line)}
@@ -291,6 +299,11 @@ table.raw th{position:sticky;top:0;background:var(--bg2)}
     <div class="row"><label for="demSrc">Elevation data</label><select id="demSrc" class="pill" style="min-height:36px"><option value="auto">GSI 10 m → AWS fallback</option><option value="gsi">GSI 10 m only</option><option value="aws">AWS Terrarium</option></select></div>
   </div>
   <div class="card">
+    <h3 style="font-size:15px;margin-bottom:8px">Desktop controls</h3>
+    <div class="row"><label for="wheel">Scroll / trackpad</label><select id="wheel" class="pill" style="min-height:36px"><option value="auto">Auto-detect</option><option value="trackpad">Trackpad: scroll pans, pinch zooms</option><option value="mouse">Mouse wheel: scroll zooms</option></select></div>
+    <div class="row"><label for="cursorRead">Slope readout under cursor</label><input type="checkbox" id="cursorRead"></div>
+  </div>
+  <div class="card">
     <h3 style="font-size:15px;margin-bottom:8px">Group (for Munter reduction method)</h3>
     <div class="row"><label for="grp">Group</label><select id="grp" class="pill" style="min-height:36px"><option value="solo">Solo / no spacing</option><option value="small">2–4 people</option><option value="large">5+ people</option></select></div>
     <div class="row"><label for="spacing">Keep 10 m spacing on ascent</label><input type="checkbox" id="spacing"></div>
@@ -321,6 +334,8 @@ table.raw th{position:sticky;top:0;background:var(--bg2)}
 #loadErr{position:fixed;inset:0;display:none;place-items:center;text-align:center;padding:30px;z-index:30;background:var(--bg)}
 </style>
 <div id="toast"></div>
+<div id="readout"></div>
+<div id="hint"><b>Two-finger scroll</b> pan · <b>Pinch</b> zoom · <b>Shift + scroll</b> rotate · <b>Option/Alt + scroll</b> tilt · <b>Right-drag</b> tilt · <b>Arrows / + −</b> keys<br><span id="hintDraw"></span><button id="hintX" style="border:0;background:none;color:var(--acc);padding:0;font-size:12px">Hide tips</button></div>
 <div id="loadErr"><div><h2>Map library didn't load</h2><p class="muted">Check your connection and reload.</p></div></div>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
@@ -349,7 +364,7 @@ const DADV=['',
  'Avoid all avalanche terrain.'];
 
 /* ---------- settings ---------- */
-const DEF={zone:'asahi',day:0,base:'std',slope:true,risky:false,hill:true,amedas:true,is3d:true,model:'best_match',slopeOp:0.6,slopeMin:27,exag:1.3,demSrc:'auto',grp:'small',spacing:false,override:[0,0,0],probAsp:[],chartBand:0};
+const DEF={wheel:'auto',cursorRead:true,hint:true,zone:'asahi',day:0,base:'std',slope:true,risky:false,hill:true,amedas:true,is3d:true,model:'best_match',slopeOp:0.6,slopeMin:27,exag:1.3,demSrc:'auto',grp:'small',spacing:false,override:[0,0,0],probAsp:[],chartBand:0};
 const S=Object.assign({},DEF,ls.get('nadare.s',{}));
 const save=()=>ls.set('nadare.s',S);
 
@@ -438,7 +453,7 @@ const ras=(tiles,max,attr,ext)=>Object.assign({type:'raster',tiles:[tiles],tileS
 const GSIA='<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank">国土地理院</a>';
 let MAPOK=true,map;const NOOP=new Proxy(function(){},{get:(t,k)=>k==='then'?undefined:NOOP,apply:()=>NOOP});
 try{map=new maplibregl.Map({
-  container:'map',maxPitch:80,pitch:S.is3d?62:0,attributionControl:{compact:true},
+  container:'map',maxPitch:80,scrollZoom:false,dragRotate:true,pitch:S.is3d?62:0,attributionControl:{compact:true},
   center:z0.view.center,zoom:z0.view.zoom,bearing:S.is3d?z0.view.bearing:0,
   style:{version:8,
     sources:{
@@ -467,6 +482,39 @@ try{map=new maplibregl.Map({
 });
 }catch(err){MAPOK=false;map=NOOP;document.getElementById('map').innerHTML='<p style="padding:120px 20px;color:#9aa6d1;text-align:center">3D map needs WebGL, which this browser has turned off. The data panels still work.</p>'}
 map.addControl(new maplibregl.ScaleControl({unit:'metric'}),'bottom-left');
+if(MAPOK){map.addControl(new maplibregl.NavigationControl({visualizePitch:true,showZoom:true,showCompass:true}),'top-left');map.addControl(new maplibregl.FullscreenControl(),'top-left');}
+const DESK=()=>innerWidth>=900;
+const PAD=()=>DESK()?{top:70,bottom:30,left:30,right:510}:{top:90,bottom:Math.round(innerHeight*0.48),left:30,right:70};
+function applyPad(){if(MAPOK)map.setPadding(DESK()?{top:0,bottom:0,left:0,right:490}:{top:0,bottom:0,left:0,right:0})}
+if(MAPOK){map.on('load',applyPad);addEventListener('resize',applyPad)}
+/* trackpad / mouse wheel handling */
+let wheelKind=null,wheelT=0;
+function wheelIsTrackpad(e){if(S.wheel==='trackpad')return true;if(S.wheel==='mouse')return false;
+  const now=performance.now();if(now-wheelT>400)wheelKind=null;wheelT=now;
+  if(wheelKind)return wheelKind==='t';
+  const t=e.deltaMode===0&&(Math.abs(e.deltaX)>0||Math.abs(e.deltaY)<40||!Number.isInteger(e.deltaY));wheelKind=t?'t':'m';return t}
+if(MAPOK)map.getCanvasContainer().addEventListener('wheel',e=>{
+  e.preventDefault();const k=e.deltaMode===1?16:e.deltaMode===2?400:1,dx=e.deltaX*k,dy=e.deltaY*k;
+  const r=map.getCanvasContainer().getBoundingClientRect(),pt=[e.clientX-r.left,e.clientY-r.top],around=map.unproject(pt);
+  if(e.ctrlKey||e.metaKey){map.easeTo({zoom:map.getZoom()-dy*0.012,around,duration:0});return}
+  if(e.shiftKey){map.easeTo({bearing:map.getBearing()+(dx||dy)*0.25,duration:0});return}
+  if(e.altKey){map.easeTo({pitch:Math.max(0,Math.min(80,map.getPitch()-(dy||dx)*0.2)),duration:0});return}
+  if(wheelIsTrackpad(e)){map.panBy([dx,dy],{duration:0})}
+  else{map.easeTo({zoom:map.getZoom()-Math.sign(dy)*Math.min(1,Math.abs(dy)/100)*0.5,around,duration:160})}
+},{passive:false});
+/* Safari trackpad pinch */
+let gz=null;if(MAPOK){const cc=map.getCanvasContainer();
+  cc.addEventListener('gesturestart',e=>{e.preventDefault();gz=map.getZoom()});
+  cc.addEventListener('gesturechange',e=>{e.preventDefault();if(gz!=null)map.easeTo({zoom:gz+Math.log2(e.scale),bearing:map.getBearing(),duration:0})});
+  cc.addEventListener('gestureend',e=>{e.preventDefault();gz=null})}
+/* cursor slope readout (desktop) */
+let roT=0;if(MAPOK)map.on('mousemove',e=>{const ro=$('readout');if(!S.cursorRead||!matchMedia('(pointer:fine)').matches){ro.style.display='none';return}
+  const now=performance.now();if(now-roT<40)return;roT=now;const {lng,lat}=e.lngLat,t=tileOf(lng,lat),key=`${S.demSrc}/${DEMZ}/${t.x}/${t.y}`;
+  const p=demCache.get(key);if(!p||!p.v){if(map.getZoom()>=10)getDEM(DEMZ,t.x,t.y).catch(()=>{});ro.style.display='none';return}
+  const el=elevSync(lng,lat),[sl,as]=slopeSync(lng,lat);if(isNaN(el)){ro.style.display='none';return}
+  ro.textContent=`${fmt(el)} m · ${fmt(sl)}° ${ASP[aspIdx(as)]}${riskyAsp[aspIdx(as)]&&sl>=30&&A.length?' · risky aspect':''}`;
+  ro.style.display='block';ro.style.left=(e.originalEvent.clientX+14)+'px';ro.style.top=(e.originalEvent.clientY+14)+'px'});
+if(MAPOK)map.getCanvasContainer().addEventListener('mouseleave',()=>{$('readout').style.display='none'});
 map.on('load',()=>{ if(S.is3d) map.setTerrain({source:'dem',exaggeration:+S.exag}); drawLegend(); });
 map.on('error',e=>{ if(e&&e.error&&/slope|dem/.test(String(e.sourceId||''))) status('Elevation tiles failed to load'); });
 
@@ -632,9 +680,18 @@ let drawing=false,dpts=[],R=null;
 function setRouteData(fc){map.getSource('route').setData(fc)}
 function setVerts(){map.getSource('verts').setData({type:'FeatureCollection',features:dpts.map(p=>({type:'Feature',geometry:{type:'Point',coordinates:p}}))});setRouteData({type:'FeatureCollection',features:dpts.length>1?[{type:'Feature',geometry:{type:'LineString',coordinates:dpts}}]:[]});
   let d=0;for(let i=1;i<dpts.length;i++)d+=hav(dpts[i-1],dpts[i]);$('drawMsg').textContent=dpts.length?`${dpts.length} points · ${fmt(d/1000,2)} km`:'Tap the map to add points'}
-function startDraw(){drawing=true;dpts=[];setVerts();$('drawbar').classList.add('open');$('bdraw').classList.add('on');setSheet('min');map.doubleClickZoom.disable()}
-function endDraw(){drawing=false;$('drawbar').classList.remove('open');$('bdraw').classList.remove('on');map.getSource('verts').setData({type:'FeatureCollection',features:[]});map.doubleClickZoom.enable()}
+function startDraw(){drawing=true;dpts=[];setVerts();document.body.classList.add('drawing');$('hintDraw').textContent='Drawing: click to add · Backspace undo · Enter analyze · Esc cancel';$('drawbar').classList.add('open');$('bdraw').classList.add('on');if(!DESK())setSheet('min');map.doubleClickZoom.disable()}
+function endDraw(){drawing=false;document.body.classList.remove('drawing');$('hintDraw').textContent='';$('drawbar').classList.remove('open');$('bdraw').classList.remove('on');map.getSource('verts').setData({type:'FeatureCollection',features:[]});map.doubleClickZoom.enable()}
 map.on('click',e=>{if(!drawing)return;dpts.push([e.lngLat.lng,e.lngLat.lat]);setVerts()});
+addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;
+  if(drawing){if(e.key==='Backspace'||(e.key==='z'&&(e.metaKey||e.ctrlKey))){e.preventDefault();$('dUndo').click()}else if(e.key==='Enter'){e.preventDefault();$('dDone').click()}else if(e.key==='Escape'){$('dCancel').click()}return}
+  if(e.key==='d'&&!e.metaKey&&!e.ctrlKey)startDraw();else if(e.key==='l')$('blayers').click();else if(e.key==='3')$('b3d').click();else if(e.key==='Escape')$('layers').classList.remove('open');
+  if(!map.getCanvasContainer().contains(document.activeElement)&&MAPOK){const st=120;
+    if(e.key==='ArrowUp'&&!e.shiftKey){map.panBy([0,-st]);e.preventDefault()}else if(e.key==='ArrowDown'&&!e.shiftKey){map.panBy([0,st]);e.preventDefault()}
+    else if(e.key==='ArrowLeft'&&!e.shiftKey){map.panBy([-st,0]);e.preventDefault()}else if(e.key==='ArrowRight'&&!e.shiftKey){map.panBy([st,0]);e.preventDefault()}
+    else if(e.shiftKey&&e.key==='ArrowLeft')map.easeTo({bearing:map.getBearing()-15});else if(e.shiftKey&&e.key==='ArrowRight')map.easeTo({bearing:map.getBearing()+15});
+    else if(e.shiftKey&&e.key==='ArrowUp')map.easeTo({pitch:Math.min(80,map.getPitch()+10)});else if(e.shiftKey&&e.key==='ArrowDown')map.easeTo({pitch:Math.max(0,map.getPitch()-10)});
+    else if(e.key==='+'||e.key==='=')map.zoomIn();else if(e.key==='-')map.zoomOut()}});
 $('bdraw').onclick=()=>drawing?(endDraw(),R?drawRoute():setRouteData({type:'FeatureCollection',features:[]})):startDraw();
 $('rDraw').onclick=startDraw;
 $('dUndo').onclick=()=>{dpts.pop();setVerts()};
@@ -718,8 +775,8 @@ async function analyze(coords,name,quiet){
   $('rSave').onclick=()=>{R.name=$('rName').value||R.name;const rs=ls.get('nadare.routes',[]);const i=rs.findIndex(r=>r.name===R.name);const rec={name:R.name,coords:R.coords,zone:S.zone,t:Date.now()};if(i>=0)rs[i]=rec;else rs.unshift(rec);ls.set('nadare.routes',rs);renderSaved();toast('Saved')};
   $('rGpx').onclick=exportGpx;$('rEdit').onclick=()=>{startDraw();dpts=R.coords.slice();setVerts()};
   $('rClear').onclick=()=>{R=null;$('rOut').innerHTML='';$('rEmpty').style.display='';setRouteData({type:'FeatureCollection',features:[]});map.getSource('hl').setData({type:'FeatureCollection',features:[]});updatePlan()};
-  document.querySelectorAll('.sect[data-a]').forEach(el=>el.onclick=()=>{const a=+el.dataset.a,b=+el.dataset.b,ps=R.pts.slice(a,b+1);const bb=ps.reduce((m,p)=>[Math.min(m[0],p[0]),Math.min(m[1],p[1]),Math.max(m[2],p[0]),Math.max(m[3],p[1])],[180,90,-180,-90]);map.fitBounds([[bb[0],bb[1]],[bb[2],bb[3]]],{padding:80,maxZoom:15.5,pitch:S.is3d?60:0});setSheet('min')});
-  if(!quiet){const bb=coords.reduce((m,p)=>[Math.min(m[0],p[0]),Math.min(m[1],p[1]),Math.max(m[2],p[0]),Math.max(m[3],p[1])],[180,90,-180,-90]);map.fitBounds([[bb[0],bb[1]],[bb[2],bb[3]]],{padding:{top:90,bottom:innerHeight*0.48,left:40,right:70},maxZoom:14.5,pitch:S.is3d?55:0})}
+  document.querySelectorAll('.sect[data-a]').forEach(el=>el.onclick=()=>{const a=+el.dataset.a,b=+el.dataset.b,ps=R.pts.slice(a,b+1);const bb=ps.reduce((m,p)=>[Math.min(m[0],p[0]),Math.min(m[1],p[1]),Math.max(m[2],p[0]),Math.max(m[3],p[1])],[180,90,-180,-90]);map.fitBounds([[bb[0],bb[1]],[bb[2],bb[3]]],{padding:PAD(),maxZoom:15.5,pitch:S.is3d?60:0});if(!DESK())setSheet('min')});
+  if(!quiet){const bb=coords.reduce((m,p)=>[Math.min(m[0],p[0]),Math.min(m[1],p[1]),Math.max(m[2],p[0]),Math.max(m[3],p[1])],[180,90,-180,-90]);map.fitBounds([[bb[0],bb[1]],[bb[2],bb[3]]],{padding:PAD(),maxZoom:14.5,pitch:S.is3d?55:0})}
   updatePlan();
 }
 function drawRoute(){if(!R)return;const f=[];for(let i=1;i<R.pts.length;i++)f.push({type:'Feature',properties:{s:Math.round(R.slope[i]||0)},geometry:{type:'LineString',coordinates:[R.pts[i-1],R.pts[i]]}});setRouteData({type:'FeatureCollection',features:f})}
@@ -775,6 +832,8 @@ function renderPro(){const z=zone();
   $('aspSel').querySelectorAll('button').forEach(b=>b.onclick=()=>{const i=+b.dataset.a;S.probAsp=S.probAsp.includes(i)?S.probAsp.filter(x=>x!==i):[...S.probAsp,i];save();b.classList.toggle('on');computeAll();renderCond();if(S.risky)refreshSlope();if(R)analyze(R.coords,R.name,true)});
   $('chartBand').innerHTML=z.bandNames.map((n,i)=>`<option value="${i}" ${+S.chartBand===i?'selected':''}>${esc(n)} ${z.bands[i]} m</option>`).join('');
   $('model').value=S.model;$('slopeOp').value=S.slopeOp;$('slopeMin').value=S.slopeMin;$('exag').value=S.exag;$('demSrc').value=S.demSrc;$('grp').value=S.grp;$('spacing').checked=S.spacing}
+$('wheel').value=S.wheel;$('cursorRead').checked=S.cursorRead;$('wheel').onchange=e=>{S.wheel=e.target.value;save()};$('cursorRead').onchange=e=>{S.cursorRead=e.target.checked;save()};
+if(!S.hint)$('hint').style.cssText='display:none!important';$('hintX').onclick=()=>{S.hint=false;save();$('hint').style.cssText='display:none!important'};
 $('chartBand').onchange=e=>{S.chartBand=+e.target.value;save();renderCond()};
 $('model').onchange=e=>{S.model=e.target.value;save();loadAll()};
 $('slopeOp').oninput=e=>{S.slopeOp=+e.target.value;save();map.setPaintProperty('slope','raster-opacity',S.slopeOp)};
@@ -797,12 +856,12 @@ document.querySelectorAll('#dayseg button').forEach(b=>{b.classList.toggle('on',
 function setTab(t){document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+t));if(t==='cond')drawChart();if(t==='route')drawProfile()}
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{setTab(b.dataset.t);if($('sheet').classList.contains('min'))setSheet('mid')});
 function setSheet(s){const el=$('sheet');el.classList.remove('min','max');if(s!=='mid')el.classList.add(s)}
-$('grab').onclick=()=>{const el=$('sheet');setSheet(el.classList.contains('min')?'mid':el.classList.contains('max')?'min':'max')};
+$('grab').onclick=()=>{const el=$('sheet');if(DESK()){setSheet(el.classList.contains('min')?'mid':'min');return}setSheet(el.classList.contains('min')?'mid':el.classList.contains('max')?'min':'max')};
 {let y0=null;$('grab').addEventListener('touchstart',e=>{y0=e.touches[0].clientY},{passive:true});$('grab').addEventListener('touchend',e=>{if(y0==null)return;const dy=e.changedTouches[0].clientY-y0;const el=$('sheet');if(dy<-30)setSheet(el.classList.contains('min')?'mid':'max');else if(dy>30)setSheet(el.classList.contains('max')?'mid':'min');y0=null})}
 $('b3d').onclick=()=>{S.is3d=!S.is3d;save();$('b3d').textContent=S.is3d?'3D':'2D';$('b3d').classList.toggle('on',S.is3d);if(S.is3d){map.setTerrain({source:'dem',exaggeration:+S.exag});map.easeTo({pitch:62})}else{map.setTerrain(null);map.easeTo({pitch:0,bearing:0})}};
 $('b3d').textContent=S.is3d?'3D':'2D';$('b3d').classList.toggle('on',S.is3d);
 $('blayers').onclick=()=>{$('layers').classList.toggle('open');$('blayers').classList.toggle('on')};
-$('bnorth').onclick=flyZone;
+$('bnorth').onclick=flyZone;$('grab').title='Collapse / expand panel';
 document.querySelectorAll('#baseSeg button').forEach(b=>b.onclick=()=>setBase(b.dataset.b));setBase(S.base,true);
 const ov=(id,key,fn)=>{$(id).checked=S[key];$(id).onchange=e=>{S[key]=e.target.checked;save();fn()}};
 ov('oSlope','slope',()=>map.setLayoutProperty('slope','visibility',S.slope?'visible':'none'));
@@ -818,7 +877,7 @@ renderZones();renderPro();renderFlags();renderCheck();renderSaved();updatePlan()
 loadAll();
 setInterval(()=>{if(document.visibilityState==='visible'&&Date.now()-lastLoad>20*60e3)loadAll()},60e3);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-lastLoad>20*60e3)loadAll()});
-window.__nadare={get MAPOK(){return MAPOK},get WX(){return WX},get JMA(){return JMA},get AMD(){return AMD},analyze,get R(){return R},get A(){return A}};
+window.__nadare={view:()=>MAPOK?{c:[+map.getCenter().lng.toFixed(4),+map.getCenter().lat.toFixed(4)],z:+map.getZoom().toFixed(2),b:+map.getBearing().toFixed(1),p:+map.getPitch().toFixed(1)}:null,get MAPOK(){return MAPOK},get WX(){return WX},get JMA(){return JMA},get AMD(){return AMD},analyze,get R(){return R},get A(){return A}};
 }
 </script>
 </body>
