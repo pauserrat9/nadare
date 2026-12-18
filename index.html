@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1433">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Nadare · Daisetsuzan avalanche map</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;800&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<style>
+:root{
+  --bg:#0b1433;--bg2:#121d45;--bg3:#1a2858;--line:#2a3a74;--ink:#eef2ff;--mute:#9aa6d1;
+  --acc:#4fc1c6;--warn:#f7941e;--bad:#e8452c;--ok:#52b947;
+  --d1:#52b947;--d2:#fff200;--d3:#f7941e;--d4:#ed1c24;--d5:#111;
+  --safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px);
+  color-scheme:dark;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.45 "Red Hat Text",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;margin:0;line-height:1.1}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+a{color:var(--acc)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#map{position:fixed;inset:0}
+.maplibregl-ctrl-attrib{font-size:10px}
+</style>
+</head>
+<body>
+
+<style>
+#top{position:fixed;left:0;right:0;top:0;padding:calc(var(--safe-t) + 8px) 10px 8px;display:flex;gap:8px;align-items:center;z-index:5;background:linear-gradient(#0b1433ee,#0b143300);pointer-events:none}
+#top>*{pointer-events:auto}
+.brand{font:800 17px "Red Hat Display";letter-spacing:.2px;white-space:nowrap}
+.brand small{display:block;font:500 11px "Red Hat Text";color:var(--mute)}
+.pill{background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:8px 12px;min-height:40px}
+select.pill{appearance:none;-webkit-appearance:none;padding-right:26px;background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%);background-position:calc(100% - 15px) 17px,calc(100% - 10px) 17px;background-size:5px 5px;background-repeat:no-repeat;font-size:16px}
+#zone{flex:1;max-width:240px}
+#dayseg{display:flex;background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:3px}
+#dayseg button{border:0;background:none;border-radius:999px;padding:6px 10px;font-size:13px;color:var(--mute);min-height:34px}
+#dayseg button.on{background:var(--acc);color:#04202a;font-weight:700}
+#fab{position:fixed;right:10px;top:calc(var(--safe-t) + 64px);display:flex;flex-direction:column;gap:8px;z-index:5}
+.fab{width:44px;height:44px;border-radius:12px;background:var(--bg2);border:1px solid var(--line);display:grid;place-items:center;font:800 13px "Red Hat Display"}
+.fab svg{width:22px;height:22px;stroke:var(--ink);fill:none;stroke-width:2}
+.fab.on{background:var(--acc);color:#04202a}.fab.on svg{stroke:#04202a}
+#status{position:fixed;left:10px;top:calc(var(--safe-t) + 60px);z-index:4;font-size:12px;color:var(--mute);background:#0b1433cc;border-radius:8px;padding:4px 8px;max-width:60vw}
+#status:empty{display:none}
+</style>
+<div id="map" aria-label="3D map"></div>
+<div id="top">
+  <div class="brand">Nadare<small>Daisetsuzan</small></div>
+  <select id="zone" class="pill" aria-label="Area"></select>
+  <div id="dayseg" role="tablist" aria-label="Day">
+    <button data-d="0" class="on">Now</button><button data-d="1">Tmrw</button><button data-d="2">+2</button>
+  </div>
+</div>
+<div id="status"></div>
+<div id="fab">
+  <button class="fab on" id="b3d" title="3D / 2D">3D</button>
+  <button class="fab" id="blayers" title="Layers" aria-label="Layers"><svg viewBox="0 0 24 24"><path d="M12 3 2 8l10 5 10-5-10-5Z"/><path d="m2 13 10 5 10-5"/></svg></button>
+  <button class="fab" id="bdraw" title="Draw route" aria-label="Draw route"><svg viewBox="0 0 24 24"><path d="M4 19c4-1 4-7 8-8s5 4 8-6"/><circle cx="4" cy="19" r="1.5"/><circle cx="20" cy="5" r="1.5"/></svg></button>
+  <button class="fab" id="bloc" title="My location" aria-label="My location"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+  <button class="fab" id="bnorth" title="Reset view" aria-label="Reset view"><svg viewBox="0 0 24 24"><path d="m12 3 5 16-5-4-5 4 5-16Z"/></svg></button>
+</div>
+
+<style>
+#layers{position:fixed;right:62px;top:calc(var(--safe-t) + 64px);z-index:6;background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:12px;width:min(280px,calc(100vw - 80px));display:none;box-shadow:0 10px 30px #0008}
+#layers.open{display:block}
+#layers h3{font-size:13px;color:var(--mute);margin:4px 0 6px;font-weight:600}
+.row{display:flex;align-items:center;gap:8px;min-height:36px}
+.row label{flex:1}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 10px;font-size:13px;min-height:34px}
+.seg button.on{background:var(--acc);border-color:var(--acc);color:#04202a;font-weight:700}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc)}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.legend{display:flex;height:10px;border-radius:5px;overflow:hidden;margin-top:6px}
+.legend span{flex:1}
+.legend-l{display:flex;justify-content:space-between;font-size:11px;color:var(--mute)}
+</style>
+<div id="layers" role="dialog" aria-label="Map layers">
+  <h3>Base map</h3>
+  <div class="seg" id="baseSeg">
+    <button data-b="std" class="on">Topo (GSI)</button><button data-b="photo">Satellite</button><button data-b="otm">OpenTopo</button><button data-b="esri">Esri</button>
+  </div>
+  <h3 style="margin-top:12px">Overlays</h3>
+  <div class="row"><label for="oSlope">Slope angle shading</label><input type="checkbox" id="oSlope" checked></div>
+  <div class="row"><label for="oRisky">Only today's risky aspects</label><input type="checkbox" id="oRisky"></div>
+  <div class="row"><label for="oHill">Hillshade</label><input type="checkbox" id="oHill" checked></div>
+  <div class="row"><label for="oAmedas">Live snow stations (JMA)</label><input type="checkbox" id="oAmedas" checked></div>
+  <div class="legend" id="slopeLegend"></div>
+  <div class="legend-l" id="slopeLegendL"></div>
+</div>
+
+<style>
+#drawbar{position:fixed;left:10px;right:66px;top:calc(var(--safe-t) + 60px);z-index:6;background:var(--acc);color:#04202a;border-radius:14px;padding:8px 10px;display:none;align-items:center;gap:8px;flex-wrap:wrap}
+#drawbar.open{display:flex}
+#drawbar b{flex:1 1 140px;font-size:14px}
+#drawbar button{border:0;border-radius:10px;padding:8px 12px;background:#04202a;color:#fff;min-height:40px;font-weight:700}
+#drawbar button.ghost{background:#ffffff66;color:#04202a}
+</style>
+<div id="drawbar"><b id="drawMsg">Tap the map to add points</b><button class="ghost" id="dUndo">Undo</button><button class="ghost" id="dCancel">Cancel</button><button id="dDone">Analyze</button></div>
+
+<style>
+#sheet{position:fixed;left:0;right:0;bottom:0;z-index:7;background:var(--bg);border-top:1px solid var(--line);border-radius:18px 18px 0 0;box-shadow:0 -10px 30px #0007;display:flex;flex-direction:column;height:46vh;transition:height .25s ease;padding-bottom:var(--safe-b)}
+#sheet.min{height:118px}#sheet.max{height:calc(100vh - var(--safe-t) - 56px)}
+@media(min-width:900px){#sheet{left:auto;top:calc(var(--safe-t) + 60px);right:66px;width:420px;height:auto!important;bottom:12px;border-radius:18px;border:1px solid var(--line)}#grab{display:none!important}}
+#grab{border:0;background:none;padding:8px 0 2px;display:grid;place-items:center;min-height:22px}
+#grab span{width:44px;height:5px;border-radius:3px;background:var(--line)}
+#tabs{display:flex;gap:4px;padding:4px 10px 8px;border-bottom:1px solid var(--line)}
+#tabs button{flex:1;border:0;background:none;color:var(--mute);padding:8px 4px;border-radius:10px;font-weight:600;min-height:40px}
+#tabs button.on{background:var(--bg3);color:var(--ink)}
+#panes{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 14px 24px}
+.pane{display:none}.pane.on{display:block}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
+.muted{color:var(--mute)}.small{font-size:13px}.tiny{font-size:12px}
+.btn{border:1px solid var(--line);background:var(--bg3);border-radius:10px;padding:9px 12px;min-height:42px;font-weight:600}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#04202a}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.kv div{background:var(--bg);border-radius:10px;padding:8px}
+.kv b{display:block;font:800 20px "Red Hat Display"}
+.kv span{font-size:12px;color:var(--mute)}
+</style>
+<section id="sheet">
+  <button id="grab" aria-label="Resize panel"><span></span></button>
+  <nav id="tabs">
+    <button data-t="cond" class="on">Conditions</button><button data-t="route">Route</button><button data-t="trip">Trip</button><button data-t="pro">Pro</button>
+  </nav>
+  <div id="panes">
+
+<style>
+.danger{display:flex;gap:12px;align-items:stretch}
+.dbig{width:86px;border-radius:14px;display:grid;place-items:center;text-align:center;padding:8px 4px;color:#111}
+.dbig b{font:800 40px/1 "Red Hat Display"}
+.dbig span{font-size:12px;font-weight:700}
+.bands{flex:1;display:flex;flex-direction:column;gap:5px}
+.band{display:flex;align-items:center;gap:8px;background:var(--bg);border-radius:10px;padding:6px 8px}
+.band i{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;font:800 14px "Red Hat Display";color:#111;font-style:normal;flex:none}
+.band div{flex:1;font-size:13px;line-height:1.2}
+.band small{color:var(--mute)}
+.verdict{font:600 16px "Red Hat Display";margin:10px 0 2px}
+.prob{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.prob:first-child{border-top:0}
+.prob svg{flex:none}
+.prob b{display:block}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:13px}
+.chip.hot{border-color:var(--bad);color:#ffb3a6}
+#chart{width:100%;height:150px;display:block}
+.disc{font-size:12px;color:var(--mute);border-left:3px solid var(--warn);padding-left:8px}
+</style>
+<div class="pane on" id="p-cond">
+  <div class="card">
+    <div class="danger">
+      <div class="dbig" id="dBig"><div><b>–</b><span>Loading</span></div></div>
+      <div class="bands" id="dBands"></div>
+    </div>
+    <div class="verdict" id="dVerdict">Loading live data…</div>
+    <div class="small muted" id="dSub"></div>
+  </div>
+  <div class="card">
+    <h3 style="font-size:15px;margin-bottom:8px">Key numbers <span class="tiny muted" id="kvBand"></span></h3>
+    <div class="kv" id="kv"></div>
+    <div class="chips" id="chips" style="margin-top:10px"></div>
+  </div>
+  <div class="card">
+    <h3 style="font-size:15px;margin-bottom:4px">Likely avalanche problems</h3>
+    <div id="probs"></div>
+  </div>
+  <div class="card">
+    <div class="row" style="min-height:0;margin-bottom:6px"><h3 style="font-size:15px;flex:1">72-hour weather</h3>
+      <select id="chartBand" class="pill" style="min-height:34px;padding:4px 26px 4px 10px;font-size:14px" aria-label="Elevation band"></select></div>
+    <svg id="chart" role="img" aria-label="Snowfall, temperature and wind chart"></svg>
+    <div class="tiny muted">Bars: snowfall cm/h · Line: temperature °C · Dashed: wind m/s · Vertical line: selected time</div>
+  </div>
+  <div class="card">
+    <h3 style="font-size:15px;margin-bottom:6px">Official sources — always read these</h3>
+    <div class="small" style="display:grid;gap:6px">
+      <a href="https://nadare.jp/" target="_blank" rel="noopener">Japan Avalanche Network (JAN) — Central Hokkaido bulletin</a>
+      <a href="https://hokkaidowilds.org/avalanche-bulletins-for-central-hokkaido" target="_blank" rel="noopener">Hokkaido Wilds — guide to Central Hokkaido bulletins</a>
+      <a href="https://www.jma.go.jp/bosai/map.html#contents=warning" target="_blank" rel="noopener">JMA warnings map (なだれ注意報)</a>
+    </div>
+    <div class="tiny muted" style="margin-top:6px" id="jmaLine"></div>
+  </div>
+  <p class="disc">The danger shown here is <b>estimated from weather models and your own observations</b>. It is not an official forecast and can't see buried weak layers. Enter the official JAN rating in Pro to override it.</p>
+</div>
+
+<style>
+.prof{width:100%;height:140px;display:block;touch-action:none}
+.dist{display:flex;height:22px;border-radius:6px;overflow:hidden;margin:6px 0}
+.dist span{display:block;height:100%}
+.dl{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:var(--mute)}
+.dl i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.sect{padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.sect b{font-family:"Red Hat Display"}
+.vbox{border-radius:12px;padding:12px;margin-bottom:12px;color:#111}
+.vbox h2{font-size:22px}
+.vbox p{margin:4px 0 0;font-size:14px}
+.rlist{display:grid;gap:6px}
+.ritem{display:flex;gap:8px;align-items:center;background:var(--bg);border-radius:10px;padding:8px}
+.ritem span{flex:1}
+input[type=text],input[type=number],input[type=time],textarea{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:16px;width:100%}
+</style>
+<div class="pane" id="p-route">
+  <div class="card" id="rEmpty">
+    <h3 style="font-size:16px;margin-bottom:6px">Plan a route</h3>
+    <p class="small muted" style="margin:0 0 10px">Draw your line on the 3D map (tap to add points), or import a GPX. You'll get slope angles, aspects, exposure to slopes above you, and a plain-language risk summary for the selected day.</p>
+    <div class="btns"><button class="btn pri" id="rDraw">Draw route</button><label class="btn" for="gpxIn">Import GPX</label><input type="file" id="gpxIn" accept=".gpx,application/gpx+xml,text/xml" hidden></div>
+  </div>
+  <div id="rOut"></div>
+  <div class="card">
+    <h3 style="font-size:15px;margin-bottom:8px">Saved routes</h3>
+    <div class="rlist" id="rSaved"><span class="small muted">None yet.</span></div>
+  </div>
+</div>
+
+<style>
+.chk{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+.chk:first-of-type{border-top:0}
+.chk input{margin-top:1px;flex:none}
+.flags{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.flags button{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px;min-height:44px;font-size:13px;text-align:left}
+pre.plan{white-space:pre-wrap;background:var(--bg);border-radius:10px;padding:10px;font:13px/1.45 ui-monospace,Menlo,monospace;margin:8px 0}
+</style>
+<div class="pane" id="p-trip">
+  <div class="card">
+    <h3 style="font-size:15px">Red flags you saw today</h3>
+    <p class="tiny muted" style="margin:2px 0 8px">Each one logged in the last 48 h raises the estimated danger.</p>
+    <div class="flags" id="flags"></div>
+    <div class="tiny muted" style="margin-top:8px" id="flagLog"></div>
+  </div>
+  <div class="card">
+    <div class="row" style="min-height:0"><h3 style="font-size:15px;flex:1">Before you go</h3><span class="tiny muted" id="chkCount"></span></div>
+    <div id="checklist"></div>
+  </div>
+  <div class="card">
+    <h3 style="font-size:15px;margin-bottom:8px">Trip plan to leave with someone</h3>
+    <div style="display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))">
+      <label class="small">Party names<input type="text" id="tpParty" placeholder="Names"></label>
+      <label class="small">Car / start<input type="text" id="tpCar" placeholder="Car, parking"></label>
+      <label class="small">Start time<input type="time" id="tpStart" value="07:30"></label>
+      <label class="small">Back by<input type="time" id="tpBack" value="15:00"></label>
+      <label class="small" style="grid-column:1/-1">Contact if overdue<input type="text" id="tpContact" placeholder="Name and phone"></label>
+    </div>
+    <pre class="plan" id="tpText"></pre>
+    <div class="btns"><button class="btn pri" id="tpCopy">Copy plan</button><a class="btn" href="https://www.mt-compass.com/" target="_blank" rel="noopener" style="text-decoration:none;display:inline-grid;place-items:center">Submit 登山届 (Compass)</a></div>
+  </div>
+  <div class="card small">
+    <b>Emergency in Japan:</b> 110 police (mountain rescue) · 119 fire / ambulance. Give coordinates from your phone, your party size and injuries.
+  </div>
+</div>
+
+<style>
+.aspSel{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.aspSel button{border:1px solid var(--line);background:var(--bg);border-radius:8px;min-height:38px;font-weight:700}
+.aspSel button.on{background:var(--bad);border-color:var(--bad)}
+.ovr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.ovr label{font-size:12px;color:var(--mute)}
+.ovr select{width:100%;margin-top:3px}
+.scroll{overflow-x:auto}
+table.raw{border-collapse:collapse;font-size:12px;white-space:nowrap}
+table.raw td,table.raw th{padding:3px 6px;border-bottom:1px solid var(--line);text-align:right}
+table.raw th{position:sticky;top:0;background:var(--bg2)}
+</style>
+<div class="pane" id="p-pro">
+  <div class="card">
+    <h3 style="font-size:15px;margin-bottom:6px">Official danger (override)</h3>
+    <p class="tiny muted" style="margin:0 0 8px">Copy today's ratings from the JAN bulletin. They replace the estimate everywhere, including route analysis.</p>
+    <div class="ovr" id="ovr"></div>
+    <h3 style="font-size:13px;margin:12px 0 6px;color:var(--mute)">Problem aspects from bulletin (empty = use wind-loaded aspects)</h3>
+    <div class="aspSel" id="aspSel"></div>
+  </div>
+  <div class="card">
+    <h3 style="font-size:15px;margin-bottom:8px">Forecast</h3>
+    <div class="row"><label for="model">Weather model</label>
+      <select id="model" class="pill" style="min-height:36px">
+        <option value="best_match">Best match</option><option value="jma_seamless">JMA (Japan)</option><option value="ecmwf_ifs025">ECMWF</option><option value="gfs_seamless">GFS</option>
+      </select></div>
+    <div class="btns" style="margin-top:6px"><button class="btn" id="useCenter">Forecast at map centre</button><button class="btn" id="refresh">Refresh data</button></div>
+  </div>
+  <div class="card">
+    <h3 style="font-size:15px;margin-bottom:8px">Terrain & shading</h3>
+    <div class="row"><label for="slopeOp">Shading opacity</label></div><input type="range" id="slopeOp" min="0.2" max="1" step="0.05" value="0.6">
+    <div class="row"><label for="slopeMin">Shade from</label><select id="slopeMin" class="pill" style="min-height:36px"><option value="25">25°</option><option value="27">27°</option><option value="30">30°</option></select></div>
+    <div class="row"><label for="exag">3D exaggeration</label></div><input type="range" id="exag" min="1" max="2.5" step="0.1" value="1.3">
+    <div class="row"><label for="demSrc">Elevation data</label><select id="demSrc" class="pill" style="min-height:36px"><option value="auto">GSI 10 m → AWS fallback</option><option value="gsi">GSI 10 m only</option><option value="aws">AWS Terrarium</option></select></div>
+  </div>
+  <div class="card">
+    <h3 style="font-size:15px;margin-bottom:8px">Group (for Munter reduction method)</h3>
+    <div class="row"><label for="grp">Group</label><select id="grp" class="pill" style="min-height:36px"><option value="solo">Solo / no spacing</option><option value="small">2–4 people</option><option value="large">5+ people</option></select></div>
+    <div class="row"><label for="spacing">Keep 10 m spacing on ascent</label><input type="checkbox" id="spacing"></div>
+  </div>
+  <div class="card">
+    <div class="row" style="min-height:0"><h3 style="font-size:15px;flex:1">Raw hourly data</h3><button class="btn" id="rawBtn" style="min-height:34px;padding:4px 10px">Show</button></div>
+    <div id="raw" class="scroll" style="max-height:320px;overflow:auto;margin-top:8px;display:none"></div>
+  </div>
+  <div class="card small">
+    <h3 style="font-size:15px;margin-bottom:6px">How the estimate works</h3>
+    <p class="muted" style="margin:0">Points add up from: new snow 24 h (15/30/50 cm), new snow 72 h (40/80 cm), hours of wind ≥ 7 m/s while snow is available (wind slabs on the lee side), rain on snow, warming above 0 °C, an active JMA なだれ注意報, and red flags you logged. 0 → Low, 1–2 → Moderate, 3–4 → Considerable, 5–6 → High, 7+ → Very high. Route risk uses slope angle from 10 m elevation data, Munter's reduction method and an ATES-style terrain class.</p>
+    <p class="muted" style="margin:8px 0 0">Data: Open-Meteo (forecast), JMA AMeDAS & warnings, GSI 国土地理院 tiles & DEM, AWS Terrain Tiles, OpenTopoMap, Esri.</p>
+    <div class="btns" style="margin-top:10px"><button class="btn" id="resetAll">Reset all settings</button></div>
+  </div>
+</div>
+
+  </div>
+</section>
+
+<style>
+.amk{background:#0b1433e6;border:1px solid var(--acc);color:#fff;border-radius:8px;padding:2px 6px;font:700 11px/1.2 "Red Hat Text";white-space:nowrap;cursor:pointer;text-align:center}
+.amk small{display:block;font-weight:500;color:#bfe9eb}
+.zmk{width:34px;height:34px;border-radius:10px;border:2px solid #fff;display:grid;place-items:center;font:800 16px "Red Hat Display";color:#111;box-shadow:0 2px 8px #0009;cursor:pointer}
+.maplibregl-popup-content{background:var(--bg2);color:var(--ink);border-radius:12px;font-size:13px;padding:10px 12px}
+.maplibregl-popup-tip{border-top-color:var(--bg2)!important;border-bottom-color:var(--bg2)!important}
+.maplibregl-popup-close-button{color:var(--ink);font-size:18px}
+#toast{position:fixed;left:50%;bottom:calc(50vh);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:999px;font-weight:700;z-index:20;display:none}
+#loadErr{position:fixed;inset:0;display:none;place-items:center;text-align:center;padding:30px;z-index:30;background:var(--bg)}
+</style>
+<div id="toast"></div>
+<div id="loadErr"><div><h2>Map library didn't load</h2><p class="muted">Check your connection and reload.</p></div></div>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+{
+'use strict';
+if(!window.maplibregl){document.getElementById('loadErr').style.display='grid';throw new Error('maplibre missing');}
+
+/* ---------- helpers ---------- */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const toast=(m)=>{const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',1800)};
+const status=(m)=>{$('status').textContent=m||''};
+const D2R=Math.PI/180;
+const fmt=(n,d=0)=>n==null||isNaN(n)?'–':Number(n).toFixed(d);
+const ASP=['N','NE','E','SE','S','SW','W','NW'];
+const aspIdx=deg=>Math.round(((deg%360)+360)%360/45)%8;
+const DCOL=['#777','#52b947','#fff200','#f7941e','#ed1c24','#111'];
+const DNAME=['–','Low','Moderate','Considerable','High','Very high'];
+const DADV=['',
+ 'Generally safe conditions. Watch for unstable snow on isolated steep terrain.',
+ 'Heightened danger on specific terrain. Evaluate snow and terrain carefully.',
+ 'Dangerous conditions. Careful snowpack evaluation, cautious route-finding and conservative decisions are essential.',
+ 'Very dangerous. Travel in avalanche terrain is not recommended.',
+ 'Avoid all avalanche terrain.'];
+
+/* ---------- settings ---------- */
+const DEF={zone:'asahi',day:0,base:'std',slope:true,risky:false,hill:true,amedas:true,is3d:true,model:'best_match',slopeOp:0.6,slopeMin:27,exag:1.3,demSrc:'auto',grp:'small',spacing:false,override:[0,0,0],probAsp:[],chartBand:0};
+const S=Object.assign({},DEF,ls.get('nadare.s',{}));
+const save=()=>ls.set('nadare.s',S);
+
+/* ---------- zones (Central Hokkaido / Daisetsuzan) ---------- */
+const ZONES=[
+ {id:'asahi',name:'Asahidake 旭岳',c:[142.8543,43.6636],view:{center:[142.835,43.655],zoom:12.7,bearing:-25},bands:[2100,1600,1100],towns:['0146000'],bandNames:['Alpine','Treeline','Below treeline']},
+ {id:'kuro',name:'Kurodake · Sounkyo 黒岳',c:[142.9178,43.6995],view:{center:[142.925,43.705],zoom:12.8,bearing:-15},bands:[1950,1500,1000],towns:['0145900'],bandNames:['Alpine','Treeline','Below treeline']},
+ {id:'tokachi',name:'Tokachidake · Kamihoro 十勝岳',c:[142.678,43.425],view:{center:[142.66,43.435],zoom:12.6,bearing:20},bands:[1900,1400,1000],towns:['0146200','0146100'],bandNames:['Alpine','Treeline','Below treeline']},
+ {id:'furano',name:'Furano · Nishidake 富良野',c:[142.33,43.318],view:{center:[142.33,43.32],zoom:12.8,bearing:0},bands:[1300,1000,650],towns:['0122900'],bandNames:['Upper','Mid','Lower']}
+];
+let custom=ls.get('nadare.custom',null); if(custom) ZONES.push(custom);
+const zone=()=>ZONES.find(z=>z.id===S.zone)||ZONES[0];
+
+/* ---------- tile math ---------- */
+const lon2x=(lon,z)=>(lon+180)/360*2**z;
+const lat2y=(lat,z)=>{const r=lat*D2R;return (1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*2**z};
+const y2lat=(y,z)=>{const n=Math.PI-2*Math.PI*y/2**z;return Math.atan(Math.sinh(n))/D2R};
+const cellM=(z,lat)=>40075016.686*Math.cos(lat*D2R)/(256*2**z);
+function hav(a,b){const R=6371008.8,p1=a[1]*D2R,p2=b[1]*D2R,dp=p2-p1,dl=(b[0]-a[0])*D2R;const h=Math.sin(dp/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+function dest(p,bearing,d){const m=d/111320;return [p[0]+m*Math.sin(bearing*D2R)/Math.cos(p[1]*D2R),p[1]+m*Math.cos(bearing*D2R)]}
+
+/* ---------- DEM tiles (GSI 10 m with AWS fallback) ---------- */
+const DEMZ=14,demCache=new Map();let gsiDead=false;
+const cnv=document.createElement('canvas');cnv.width=cnv.height=256;const cx=cnv.getContext('2d',{willReadFrequently:true});
+async function loadImg(url){const r=await fetch(url,{mode:'cors'});if(!r.ok)throw new Error(r.status);const b=await r.blob();const bm=await createImageBitmap(b);cx.clearRect(0,0,256,256);cx.drawImage(bm,0,0,256,256);return cx.getImageData(0,0,256,256).data}
+async function fetchDEM(z,x,y){
+  const useG=S.demSrc!=='aws'&&!gsiDead;
+  if(useG){
+    try{
+      const d=await loadImg(`https://cyberjapandata.gsi.go.jp/xyz/dem_png/${z}/${x}/${y}.png`);
+      const e=new Float32Array(65536);let na=0;
+      for(let i=0;i<65536;i++){const v=d[i*4]*65536+d[i*4+1]*256+d[i*4+2];if(v===8388608||d[i*4+3]===0){e[i]=NaN;na++}else e[i]=(v<8388608?v:v-16777216)*0.01}
+      if(na<65536){fillNaN(e);return {e,src:'GSI'}}
+    }catch(err){ if(S.demSrc==='gsi') throw err; if(err.name==='TypeError') gsiDead=true; }
+    if(S.demSrc==='gsi') return {e:new Float32Array(65536),src:'none'};
+  }
+  const d=await loadImg(`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`);
+  const e=new Float32Array(65536);for(let i=0;i<65536;i++)e[i]=d[i*4]*256+d[i*4+1]+d[i*4+2]/256-32768;return {e,src:'AWS'};
+}
+function fillNaN(e){for(let i=0;i<65536;i++)if(isNaN(e[i])){let s=0,n=0;for(const j of [i-1,i+1,i-256,i+256])if(j>=0&&j<65536&&!isNaN(e[j])){s+=e[j];n++}e[i]=n?s/n:0}}
+function getDEM(z,x,y){const k=`${S.demSrc}/${z}/${x}/${y}`;if(!demCache.has(k)){const p=fetchDEM(z,x,y).catch(err=>{demCache.delete(k);throw err});demCache.set(k,p);p.then(v=>{p.v=v})}return demCache.get(k)}
+function encodeTerrarium(e){const im=cx.createImageData(256,256),d=im.data;for(let i=0;i<65536;i++){const v=Math.max(0,e[i]+32768);const r=Math.floor(v/256),g=Math.floor(v)%256,b=Math.floor((v-Math.floor(v))*256);d[i*4]=r;d[i*4+1]=g;d[i*4+2]=b;d[i*4+3]=255}return im}
+async function toPNG(im){const c=document.createElement('canvas');c.width=c.height=256;c.getContext('2d').putImageData(im,0,0);const b=await new Promise(r=>c.toBlob(r,'image/png'));return await b.arrayBuffer()}
+const parseT=u=>u.split('://')[1].split('?')[0].split('/').map(Number);
+
+/* slope colours */
+function slopeBins(){const m=+S.slopeMin;return [[m,30,'#f5e04a'],[30,35,'#f7941e'],[35,40,'#e8452c'],[40,45,'#b0227e'],[45,90,'#3d2a8c']]}
+function hex(c){return [parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)]}
+let riskyAsp=new Array(8).fill(true);
+function slopeAspect(e,i,j,cs){
+  const g=(a,b)=>e[Math.min(255,Math.max(0,b))*256+Math.min(255,Math.max(0,a))];
+  const dzdx=((g(i+1,j-1)+2*g(i+1,j)+g(i+1,j+1))-(g(i-1,j-1)+2*g(i-1,j)+g(i-1,j+1)))/(8*cs);
+  const dzdy=((g(i-1,j-1)+2*g(i,j-1)+g(i+1,j-1))-(g(i-1,j+1)+2*g(i,j+1)+g(i+1,j+1)))/(8*cs); /* north positive */
+  const s=Math.atan(Math.hypot(dzdx,dzdy))/D2R;let a=Math.atan2(-dzdx,-dzdy)/D2R;if(a<0)a+=360;return [s,a];
+}
+
+maplibregl.addProtocol('dem',async(params)=>{const [z,x,y]=parseT(params.url);const t=await getDEM(z,x,y);return {data:await toPNG(encodeTerrarium(t.e))}});
+maplibregl.addProtocol('slope',async(params)=>{
+  const [z,x,y]=parseT(params.url);const t=await getDEM(z,x,y);
+  const lat=y2lat(y+.5,z),cs=cellM(z,lat),bins=slopeBins().map(b=>[b[0],b[1],hex(b[2])]);
+  const im=cx.createImageData(256,256),d=im.data,filt=S.risky;
+  for(let j=0;j<256;j++)for(let i=0;i<256;i++){
+    const [s,a]=slopeAspect(t.e,i,j,cs);if(s<bins[0][0])continue;
+    if(filt&&!riskyAsp[aspIdx(a)])continue;
+    const b=bins.find(b=>s>=b[0]&&s<b[1]);if(!b)continue;const k=(j*256+i)*4;
+    d[k]=b[2][0];d[k+1]=b[2][1];d[k+2]=b[2][2];d[k+3]=235;
+  }
+  return {data:await toPNG(im)};
+});
+
+/* sync lookups for route analysis (tiles must be preloaded at DEMZ) */
+function tileOf(lng,lat){const fx=lon2x(lng,DEMZ),fy=lat2y(lat,DEMZ);return {x:Math.floor(fx),y:Math.floor(fy),px:(fx%1)*256,py:(fy%1)*256}}
+function elevSync(lng,lat){const t=tileOf(lng,lat),p=demCache.get(`${S.demSrc}/${DEMZ}/${t.x}/${t.y}`);if(!p||!p.v)return NaN;const e=p.v.e;
+  const x0=Math.min(254,Math.floor(t.px)),y0=Math.min(254,Math.floor(t.py)),fx=t.px-x0,fy=t.py-y0;
+  const a=e[y0*256+x0],b=e[y0*256+x0+1],c=e[(y0+1)*256+x0],d=e[(y0+1)*256+x0+1];return a*(1-fx)*(1-fy)+b*fx*(1-fy)+c*(1-fx)*fy+d*fx*fy}
+function slopeSync(lng,lat){const st=12,mx=st/111320/Math.cos(lat*D2R),my=st/111320;
+  const zE=elevSync(lng+mx,lat),zW=elevSync(lng-mx,lat),zN=elevSync(lng,lat+my),zS=elevSync(lng,lat-my);
+  const dzdx=(zE-zW)/(2*st),dzdy=(zN-zS)/(2*st);let a=Math.atan2(-dzdx,-dzdy)/D2R;if(a<0)a+=360;return [Math.atan(Math.hypot(dzdx,dzdy))/D2R,a]}
+async function preload(bbox){const [w,s,e,n]=bbox;const x0=Math.floor(lon2x(w,DEMZ)),x1=Math.floor(lon2x(e,DEMZ)),y0=Math.floor(lat2y(n,DEMZ)),y1=Math.floor(lat2y(s,DEMZ));const ps=[];
+  if((x1-x0+1)*(y1-y0+1)>400)throw new Error('Route area too large');
+  for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)ps.push(getDEM(DEMZ,x,y).catch(()=>null));await Promise.all(ps)}
+
+/* ---------- map ---------- */
+const z0=zone();
+const ras=(tiles,max,attr,ext)=>Object.assign({type:'raster',tiles:[tiles],tileSize:256,maxzoom:max,attribution:attr},ext||{});
+const GSIA='<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank">国土地理院</a>';
+const map=new maplibregl.Map({
+  container:'map',maxPitch:80,pitch:S.is3d?62:0,attributionControl:{compact:true},
+  center:z0.view.center,zoom:z0.view.zoom,bearing:S.is3d?z0.view.bearing:0,
+  style:{version:8,
+    sources:{
+      std:ras('https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png',18,GSIA),
+      photo:ras('https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg',18,GSIA),
+      otm:ras('https://tile.opentopomap.org/{z}/{x}/{y}.png',17,'© OpenTopoMap (CC-BY-SA) © OpenStreetMap'),
+      esri:ras('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',18,'© Esri'),
+      dem:{type:'raster-dem',tiles:['dem://{z}/{x}/{y}'],tileSize:256,encoding:'terrarium',maxzoom:DEMZ,attribution:'Elevation: GSI / AWS Terrain Tiles'},
+      demh:{type:'raster-dem',tiles:['dem://{z}/{x}/{y}'],tileSize:256,encoding:'terrarium',maxzoom:DEMZ},
+      slope:{type:'raster',tiles:['slope://{z}/{x}/{y}?v=0'],tileSize:256,minzoom:10,maxzoom:DEMZ},
+      route:{type:'geojson',data:{type:'FeatureCollection',features:[]}},
+      verts:{type:'geojson',data:{type:'FeatureCollection',features:[]}},
+      hl:{type:'geojson',data:{type:'FeatureCollection',features:[]}}
+    },
+    layers:[
+      {id:'bg',type:'background',paint:{'background-color':'#0b1433'}},
+      ...['std','photo','otm','esri'].map(b=>({id:'b-'+b,type:'raster',source:b,layout:{visibility:b===S.base?'visible':'none'}})),
+      {id:'hill',type:'hillshade',source:'demh',layout:{visibility:S.hill?'visible':'none'},paint:{'hillshade-exaggeration':0.35,'hillshade-shadow-color':'#0b1433'}},
+      {id:'slope',type:'raster',source:'slope',layout:{visibility:S.slope?'visible':'none'},paint:{'raster-opacity':+S.slopeOp,'raster-resampling':'nearest'}},
+      {id:'route-casing',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#0b1433','line-width':8}},
+      {id:'route',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-width':5,'line-color':['case',['has','s'],['step',['get','s'],'#4fc1c6',25,'#9fe3e6',30,'#f5e04a',35,'#f7941e',40,'#e8452c',45,'#b0227e'],'#4fc1c6']}},
+      {id:'verts',type:'circle',source:'verts',paint:{'circle-radius':6,'circle-color':'#fff','circle-stroke-color':'#0b1433','circle-stroke-width':2}},
+      {id:'hl',type:'circle',source:'hl',paint:{'circle-radius':8,'circle-color':'#4fc1c6','circle-stroke-color':'#fff','circle-stroke-width':3}}
+    ]
+  }
+});
+map.addControl(new maplibregl.ScaleControl({unit:'metric'}),'bottom-left');
+map.on('load',()=>{ if(S.is3d) map.setTerrain({source:'dem',exaggeration:+S.exag}); drawLegend(); });
+map.on('error',e=>{ if(e&&e.error&&/slope|dem/.test(String(e.sourceId||''))) status('Elevation tiles failed to load'); });
+
+function setBase(b,init){S.base=b;save();if(!init)['std','photo','otm','esri'].forEach(x=>map.setLayoutProperty('b-'+x,'visibility',x===b?'visible':'none'));document.querySelectorAll('#baseSeg button').forEach(x=>x.classList.toggle('on',x.dataset.b===b))}
+let slopeV=0;function refreshSlope(){slopeV++;const s=map.getSource('slope');if(s&&s.setTiles)s.setTiles([`slope://{z}/{x}/{y}?v=${slopeV}`]);drawLegend()}
+function drawLegend(){const b=slopeBins();$('slopeLegend').innerHTML=b.map(x=>`<span style="background:${x[2]}"></span>`).join('');$('slopeLegendL').innerHTML=b.map(x=>`<span>${x[0]}°</span>`).join('')+'<span>+</span>'}
+function flyZone(){const z=zone();map.flyTo({center:z.view.center,zoom:z.view.zoom,bearing:S.is3d?z.view.bearing:0,pitch:S.is3d?62:0,duration:1600})}
+
+/* ---------- weather (Open-Meteo) ---------- */
+let WX=null,JMA=null,AMD=null,AMDT=null,lastLoad=0;
+async function loadWeather(){
+  const z=zone();const n=z.bands.length;
+  const q=new URLSearchParams({latitude:Array(n).fill(z.c[1]).join(','),longitude:Array(n).fill(z.c[0]).join(','),elevation:z.bands.join(','),
+    hourly:'temperature_2m,precipitation,rain,snowfall,wind_speed_10m,wind_direction_10m,wind_gusts_10m,freezing_level_height,cloud_cover,visibility',
+    daily:'sunrise,sunset',past_days:3,forecast_days:4,timezone:'Asia/Tokyo',wind_speed_unit:'ms',models:S.model});
+  const r=await fetch('https://api.open-meteo.com/v1/forecast?'+q);if(!r.ok)throw new Error('Open-Meteo '+r.status);
+  let j=await r.json();if(!Array.isArray(j))j=[j];
+  WX=j.map(b=>{const h=b.hourly;return {t:h.time.map(s=>Date.parse(s+':00+09:00')),T:h.temperature_2m,P:h.precipitation,R:h.rain,SN:h.snowfall,W:h.wind_speed_10m,WD:h.wind_direction_10m,G:h.wind_gusts_10m,FL:h.freezing_level_height,CC:h.cloud_cover,V:h.visibility,daily:b.daily}});
+}
+async function loadJMA(){
+  try{const r=await fetch('https://www.jma.go.jp/bosai/warning/data/warning/012000.json');const j=await r.json();
+    const age=(Date.now()-Date.parse(j.reportDatetime))/3.6e6;const areas=(j.areaTypes&&j.areaTypes[1]&&j.areaTypes[1].areas)||[];
+    const active={};areas.forEach(a=>{active[a.code]=(a.warnings||[]).filter(w=>w.status&&!/解除|なし/.test(w.status)).map(w=>w.code)});
+    JMA={fresh:age<36,time:j.reportDatetime,active};
+  }catch(e){JMA=null}
+}
+async function loadAmedas(){
+  try{
+    const lt=(await (await fetch('https://www.jma.go.jp/bosai/amedas/data/latest_time.txt')).text()).trim();
+    const key=lt.slice(0,19).replace(/\D/g,'');
+    const [tab,dat]=await Promise.all([
+      AMDT?Promise.resolve(AMDT):fetch('https://www.jma.go.jp/bosai/amedas/const/amedastable.json').then(r=>r.json()),
+      fetch(`https://www.jma.go.jp/bosai/amedas/data/map/${key}.json`).then(r=>r.json())]);
+    AMDT=tab;const out=[];
+    for(const k in dat){const s=tab[k];if(!s)continue;const lat=s.lat[0]+s.lat[1]/60,lon=s.lon[0]+s.lon[1]/60;
+      if(lat<43.1||lat>44.05||lon<142.15||lon>143.35)continue;const d=dat[k],v=a=>a&&a[1]===0?a[0]:(a&&a[0]!=null&&a[1]==null?a[0]:null);
+      out.push({code:k,name:s.kjName,en:s.enName,alt:s.alt,lat,lon,temp:v(d.temp),snow:v(d.snow),s24:v(d.snow24h),s6:v(d.snow6h),wind:v(d.wind),wd:v(d.windDirection)});}
+    AMD={time:lt,st:out};
+  }catch(e){AMD=null}
+}
+const DIR16=['calm','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW','N'];
+let amk=[];
+function drawAmedas(){amk.forEach(m=>m.remove());amk=[];if(!S.amedas||!AMD)return;
+  AMD.st.filter(s=>s.snow!=null||s.temp!=null).forEach(s=>{
+    const el=document.createElement('div');el.className='amk';
+    el.innerHTML=s.snow!=null?`${fmt(s.snow)} cm<small>${s.s24!=null?'+'+fmt(s.s24)+' /24h':fmt(s.temp,1)+'°'}</small>`:`${fmt(s.temp,1)}°`;
+    const pop=new maplibregl.Popup({offset:12}).setHTML(`<b>${esc(s.name)} ${esc(s.en)}</b> · ${esc(s.alt)} m<br>Snow depth: <b>${fmt(s.snow)} cm</b><br>New 6h / 24h: ${fmt(s.s6)} / ${fmt(s.s24)} cm<br>Temp ${fmt(s.temp,1)} °C · Wind ${fmt(s.wind,1)} m/s ${DIR16[s.wd]||''}<br><span class="muted">JMA AMeDAS ${esc(AMD.time.slice(11,16))}</span>`);
+    amk.push(new maplibregl.Marker({element:el,anchor:'bottom'}).setLngLat([s.lon,s.lat]).setPopup(pop).addTo(map));
+  })}
+
+/* ---------- danger estimate ---------- */
+let flags=ls.get('nadare.flags',[]);
+function refTime(){const n=Date.now();if(S.day===0)return n;const d=new Date(n+9*3.6e6);d.setUTCHours(0,0,0,0);return d.getTime()-9*3.6e6+(S.day*24+9)*3.6e6}
+function vmean(ds,ws){let x=0,y=0;ds.forEach((d,i)=>{x+=Math.sin(d*D2R)*ws[i];y+=Math.cos(d*D2R)*ws[i]});let a=Math.atan2(x,y)/D2R;return a<0?a+360:a}
+function assess(bi,T){
+  const w=WX[bi];if(!w)return null;const idx=k=>w.t.map((t,i)=>t<=T&&t>T-k*3.6e6?i:-1).filter(i=>i>=0);
+  const i24=idx(24),i72=idx(72),sum=(a,ii)=>ii.reduce((s,i)=>s+(a[i]||0),0);
+  const hn24=sum(w.SN,i24),hn72=sum(w.SN,i72),rain24=i24.reduce((s,i)=>s+(w.T[i]>0.5?(w.R[i]||0):0),0);
+  const thr=bi===2?9:7;
+  const wl=i24.filter(i=>w.W[i]>=thr||w.G[i]>=thr*1.7);const windAvail=hn72>=10||sum(w.SN,i24)>=3;
+  const wlHrs=windAvail?wl.length:0;const wdir=wl.length?vmean(wl.map(i=>w.WD[i]),wl.map(i=>w.W[i])):null;
+  const temps=i24.map(i=>w.T[i]);const tmax=Math.max(...temps),tmin=Math.min(...temps);
+  const iNow=w.t.findIndex(t=>t>T)-1;const tNow=w.T[Math.max(0,iNow)];
+  const maxW=Math.max(...i24.map(i=>w.W[i])),maxG=Math.max(...i24.map(i=>w.G[i]));
+  const fl=w.FL[Math.max(0,iNow)],vis=w.V?w.V[Math.max(0,iNow)]:null;
+  let s=0;const why=[];
+  if(hn24>=50){s+=3;why.push(`${fmt(hn24)} cm new snow in 24 h`)}else if(hn24>=30){s+=2;why.push(`${fmt(hn24)} cm new snow in 24 h`)}else if(hn24>=15){s+=1;why.push(`${fmt(hn24)} cm new snow in 24 h`)}
+  if(hn72>=80){s+=2;why.push(`${fmt(hn72)} cm in 72 h`)}else if(hn72>=40){s+=1;why.push(`${fmt(hn72)} cm in 72 h`)}
+  if(wlHrs>=6){s+=2;why.push(`${wlHrs} h of strong wind moving snow`)}else if(wlHrs>=3){s+=1;why.push(`${wlHrs} h of wind loading`)}
+  if(rain24>=2){s+=2;why.push(`${fmt(rain24,1)} mm rain on snow`)}
+  if(tmax>1&&(hn72>=10||rain24>0)){s+=1;why.push(`warming to ${fmt(tmax,1)} °C`)}
+  const fl48=flags.filter(f=>T-f.t<48*3.6e6&&f.t<=T+3.6e6);if(fl48.length){s+=Math.min(2,fl48.length);why.push(`${fl48.length} red flag${fl48.length>1?'s':''} logged`)}
+  let lvl=s<=0?1:s<=2?2:s<=4?3:s<=6?4:5;
+  const jma=JMA&&JMA.fresh&&zone().towns.some(c=>(JMA.active[c]||[]).includes('22'));
+  if(jma&&S.day===0){const m=bi===2?2:3;if(lvl<m){lvl=m}why.push('JMA avalanche advisory active')}
+  const est=lvl;const ov=+S.override[bi]||0;if(ov)lvl=ov;
+  const lee=wdir==null?[]:[-1,0,1].map(o=>(aspIdx(wdir+180)+o+8)%8);
+  return {lvl,est,ov:!!ov,s,why,hn24,hn72,rain24,wlHrs,wdir,lee,tmax,tmin,tNow,maxW,maxG,fl,vis,jma};
+}
+let A=[];
+function computeAll(){if(!WX)return;const T=refTime();A=WX.map((_,i)=>assess(i,T));
+  const pa=S.probAsp.length?S.probAsp:[...new Set(A.slice(0,2).flatMap(a=>a?a.lee:[]))];
+  const nr=new Array(8).fill(false);pa.forEach(i=>nr[i]=true);if(!pa.length&&A.some(a=>a&&(a.hn24>=20||a.rain24>=2)))nr.fill(true);
+  const changed=nr.some((v,i)=>v!==riskyAsp[i]);riskyAsp=nr;if(changed&&S.risky)refreshSlope();}
+
+/* ---------- conditions UI ---------- */
+function rose(on,size=46){const r=size/2,c=r;let p='';for(let i=0;i<8;i++){const a0=(i*45-22.5-90)*D2R,a1=(i*45+22.5-90)*D2R;
+  p+=`<path d="M${c},${c} L${c+r*Math.cos(a0)},${c+r*Math.sin(a0)} A${r},${r} 0 0 1 ${c+r*Math.cos(a1)},${c+r*Math.sin(a1)}Z" fill="${on[i]?'#e8452c':'#1a2858'}" stroke="#0b1433" stroke-width="1"/>`}
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true">${p}<text x="${c}" y="9" font-size="8" fill="#fff" text-anchor="middle">N</text></svg>`}
+function renderCond(){
+  const z=zone();if(!A.length||!A[0]){return}
+  const top=Math.max(...A.map(a=>a.lvl));
+  $('dBig').style.background=DCOL[top];$('dBig').style.color=top>=4?'#fff':'#111';
+  $('dBig').innerHTML=`<div><b>${top}</b><span>${DNAME[top]}</span></div>`;
+  $('dBands').innerHTML=A.map((a,i)=>`<div class="band"><i style="background:${DCOL[a.lvl]};color:${a.lvl>=4?'#fff':'#111'}">${a.lvl}</i><div>${esc(z.bandNames[i])} <small>${z.bands[i]} m</small><br><small>${DNAME[a.lvl]}${a.ov?' · official (you entered)':' · estimated'}</small></div></div>`).join('');
+  const T=new Date(refTime()+9*3.6e6);const when=S.day===0?'right now':(S.day===1?'tomorrow morning':'in 2 days')+` (${T.getUTCMonth()+1}/${T.getUTCDate()})`;
+  $('dVerdict').textContent=`${DNAME[top]} danger ${when}`;
+  $('dSub').textContent=DADV[top];
+  const bi=+S.chartBand||0,a=A[bi];
+  $('kvBand').textContent=`· ${z.bandNames[bi]} ${z.bands[bi]} m`;
+  const leeTxt=a.lee.length?a.lee.map(i=>ASP[i]).join(' '):'–';
+  $('kv').innerHTML=[[fmt(a.hn24),'cm new snow 24 h'],[fmt(a.hn72),'cm new snow 72 h'],[fmt(a.tNow,1)+'°','temperature'],[fmt(a.maxW,0),`m/s max wind (gust ${fmt(a.maxG,0)})`],[a.wdir==null?'–':ASP[aspIdx(a.wdir)],'wind from'],[fmt(a.fl,0),'m freezing level']].map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
+  const day=WX[0].daily,di=Math.max(0,day.time.indexOf(new Date(refTime()+9*3.6e6).toISOString().slice(0,10)));
+  const chips=[...a.why.map(w=>`<span class="chip hot">${esc(w)}</span>`),
+    a.lee.length?`<span class="chip">Wind-loaded: ${leeTxt}</span>`:'',
+    a.vis!=null&&a.vis<1000?`<span class="chip hot">Visibility ${fmt(a.vis)} m</span>`:'',
+    day.sunrise?`<span class="chip">Sun ${esc(day.sunrise[di].slice(11))}–${esc(day.sunset[di].slice(11))}</span>`:''];
+  const near=nearestAmedas(z.c);if(near)chips.push(`<span class="chip">Observed ${esc(near.name)}: ${fmt(near.snow)} cm${near.s24!=null?', +'+fmt(near.s24)+'/24h':''}</span>`);
+  $('chips').innerHTML=chips.join('')||'<span class="chip">Quiet weather</span>';
+  /* problems */
+  const P=[];const bn=k=>A.map((x,i)=>k(x)?z.bandNames[i]:null).filter(Boolean).join(', ');
+  if(A.some(x=>x.hn24>=20||x.hn72>=40))P.push(['Storm slab','Fresh snow hasn\'t bonded yet. Most likely during and 1–2 days after heavy snow. Avoid steep open slopes ≥ 30°.',new Array(8).fill(true),bn(x=>x.hn24>=20||x.hn72>=40)]);
+  if(A.some(x=>x.wlHrs>=3)){const on=new Array(8).fill(false);A.forEach(x=>x.lee.forEach(i=>on[i]=true));P.push(['Wind slab',`Wind has been moving snow onto ${[...on].map((v,i)=>v?ASP[i]:null).filter(Boolean).join(', ')} slopes, below ridges and in gullies. Look for pillows and cracking.`,on,bn(x=>x.wlHrs>=3)])}
+  if(A.some(x=>x.rain24>=2||x.tmax>1)){const on=new Array(8).fill(false);[3,4,5,2,6].forEach(i=>on[i]=true);if(A.some(x=>x.rain24>=2))on.fill(true);P.push(['Wet snow','Warming or rain is weakening the surface. Get off sun-exposed and steep slopes early; watch for roller balls and wet sluffs.',on,bn(x=>x.rain24>=2||x.tmax>1)])}
+  if(A[0].wlHrs>=6)P.push(['Cornices','Strong winds are building cornices on ridgelines. Give them a wide berth from above and below.',new Array(8).fill(false).map((_,i)=>A[0].lee.includes(i)),z.bandNames[0]]);
+  P.push(['Persistent weak layers (unknown)','Weather data can\'t see buried weak layers (facets, surface hoar, crusts). Read the JAN bulletin and dig a pit before committing to big slopes.',new Array(8).fill(false),'check bulletin']);
+  $('probs').innerHTML=P.map(p=>`<div class="prob">${rose(p[2])}<div><b>${esc(p[0])}</b><span class="tiny muted">${esc(p[3])}</span><div class="small">${esc(p[1])}</div></div></div>`).join('');
+  /* jma line */
+  $('jmaLine').textContent=JMA?(JMA.fresh?(A.some(x=>x.jma)?'JMA なだれ注意報 (avalanche advisory) is ACTIVE for this area.':'No JMA avalanche advisory for this area right now.'):'JMA warnings feed looks out of date — check the JMA map link above.'):'Couldn\'t reach JMA warnings — check the link above.';
+  drawChart();drawZoneMarkers();renderRaw();
+}
+function nearestAmedas(c){if(!AMD)return null;let b=null,bd=1e9;AMD.st.forEach(s=>{if(s.snow==null)return;const d=hav(c,[s.lon,s.lat]);if(d<bd){bd=d;b=s}});return bd<30000?b:null}
+let zmk=[];
+function drawZoneMarkers(){zmk.forEach(m=>m.remove());zmk=[];if(!A.length)return;const z=zone();const top=Math.max(...A.map(a=>a.lvl));
+  const el=document.createElement('div');el.className='zmk';el.style.background=DCOL[top];el.style.color=top>=4?'#fff':'#111';el.textContent=top;el.title=DNAME[top];
+  el.onclick=()=>{setTab('cond');setSheet('mid')};zmk.push(new maplibregl.Marker({element:el}).setLngLat(z.c).addTo(map))}
+
+/* chart */
+function drawChart(){const svg=$('chart');const W=svg.clientWidth||320,H=150;const bi=+S.chartBand||0,w=WX&&WX[bi];if(!w)return;
+  const T=refTime(),t0=T-24*3.6e6,t1=T+48*3.6e6;const ii=w.t.map((t,i)=>t>=t0&&t<=t1?i:-1).filter(i=>i>=0);if(!ii.length)return;
+  const pl=28,pr=28,pt=10,pb=20,cw=W-pl-pr,ch=H-pt-pb;const X=t=>pl+(t-t0)/(t1-t0)*cw;
+  const smax=Math.max(2,...ii.map(i=>w.SN[i]||0)),tv=ii.map(i=>w.T[i]),tmn=Math.floor(Math.min(...tv,-5)),tmx=Math.ceil(Math.max(...tv,0)),wmax=Math.max(10,...ii.map(i=>w.W[i]));
+  const YT=v=>pt+ch-(v-tmn)/(tmx-tmn)*ch,YW=v=>pt+ch-v/wmax*ch;const bw=Math.max(1,cw/ii.length-1);
+  let s=`<rect x="${pl}" y="${pt}" width="${cw}" height="${ch}" fill="#121d45"/>`;
+  if(tmn<0&&tmx>0)s+=`<line x1="${pl}" x2="${pl+cw}" y1="${YT(0)}" y2="${YT(0)}" stroke="#4fc1c6" stroke-opacity=".35"/>`;
+  ii.forEach(i=>{const v=w.SN[i]||0;if(v>0){const h=v/smax*ch;s+=`<rect x="${X(w.t[i])}" y="${pt+ch-h}" width="${bw}" height="${h}" fill="#9fd8ff"/>`}if((w.R[i]||0)>0.1){s+=`<rect x="${X(w.t[i])}" y="${pt+ch-3}" width="${bw}" height="3" fill="#e8452c"/>`}});
+  s+=`<polyline fill="none" stroke="#f7e463" stroke-width="2" points="${ii.map(i=>X(w.t[i])+','+YT(w.T[i])).join(' ')}"/>`;
+  s+=`<polyline fill="none" stroke="#fff" stroke-opacity=".7" stroke-dasharray="3 3" stroke-width="1.5" points="${ii.map(i=>X(w.t[i])+','+YW(w.W[i])).join(' ')}"/>`;
+  s+=`<line x1="${X(T)}" x2="${X(T)}" y1="${pt}" y2="${pt+ch}" stroke="#4fc1c6" stroke-width="2"/>`;
+  for(let t=Math.ceil(t0/(12*3.6e6))*12*3.6e6;t<=t1;t+=12*3.6e6){const d=new Date(t+9*3.6e6);s+=`<text x="${X(t)}" y="${H-5}" font-size="10" fill="#9aa6d1" text-anchor="middle">${d.getUTCHours()===0?(d.getUTCMonth()+1)+'/'+d.getUTCDate():d.getUTCHours()+'h'}</text>`}
+  s+=`<text x="2" y="${pt+8}" font-size="10" fill="#9fd8ff">${fmt(smax,1)}cm</text><text x="${W-2}" y="${pt+8}" font-size="10" fill="#f7e463" text-anchor="end">${tmx}°</text><text x="${W-2}" y="${pt+ch}" font-size="10" fill="#f7e463" text-anchor="end">${tmn}°</text>`;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s}
+new ResizeObserver(()=>{drawChart();if(R)drawProfile()}).observe($('panes'));
+
+function renderRaw(){if($('raw').style.display==='none'||!WX)return;const bi=+S.chartBand||0,w=WX[bi],T=refTime();
+  const ii=w.t.map((t,i)=>t>=T-24*3.6e6&&t<=T+48*3.6e6?i:-1).filter(i=>i>=0);
+  $('raw').innerHTML=`<table class="raw"><thead><tr><th>Time</th><th>°C</th><th>Snow cm</th><th>Rain mm</th><th>Wind</th><th>Gust</th><th>Dir</th><th>FL m</th><th>Cloud%</th></tr></thead><tbody>${ii.map(i=>{const d=new Date(w.t[i]+9*3.6e6);return `<tr><td>${d.getUTCMonth()+1}/${d.getUTCDate()} ${String(d.getUTCHours()).padStart(2,'0')}h</td><td>${fmt(w.T[i],1)}</td><td>${fmt(w.SN[i],1)}</td><td>${fmt(w.R[i],1)}</td><td>${fmt(w.W[i],1)}</td><td>${fmt(w.G[i],1)}</td><td>${ASP[aspIdx(w.WD[i])]}</td><td>${fmt(w.FL[i])}</td><td>${fmt(w.CC[i])}</td></tr>`}).join('')}</tbody></table>`}
+
+/* ---------- loading ---------- */
+async function loadAll(){
+  status('Loading live data…');
+  const res=await Promise.allSettled([loadWeather(),loadJMA(),loadAmedas()]);
+  if(res[0].status==='rejected'){status('Weather forecast unavailable — check connection');$('dVerdict').textContent='Couldn\'t load the forecast';}
+  else status('');
+  lastLoad=Date.now();computeAll();renderCond();drawAmedas();if(R)analyze(R.coords,R.name,true);updatePlan();
+}
+
+/* ---------- route drawing & analysis ---------- */
+let drawing=false,dpts=[],R=null;
+function setRouteData(fc){map.getSource('route').setData(fc)}
+function setVerts(){map.getSource('verts').setData({type:'FeatureCollection',features:dpts.map(p=>({type:'Feature',geometry:{type:'Point',coordinates:p}}))});setRouteData({type:'FeatureCollection',features:dpts.length>1?[{type:'Feature',geometry:{type:'LineString',coordinates:dpts}}]:[]});
+  let d=0;for(let i=1;i<dpts.length;i++)d+=hav(dpts[i-1],dpts[i]);$('drawMsg').textContent=dpts.length?`${dpts.length} points · ${fmt(d/1000,2)} km`:'Tap the map to add points'}
+function startDraw(){drawing=true;dpts=[];setVerts();$('drawbar').classList.add('open');$('bdraw').classList.add('on');setSheet('min');map.doubleClickZoom.disable()}
+function endDraw(){drawing=false;$('drawbar').classList.remove('open');$('bdraw').classList.remove('on');map.getSource('verts').setData({type:'FeatureCollection',features:[]});map.doubleClickZoom.enable()}
+map.on('click',e=>{if(!drawing)return;dpts.push([e.lngLat.lng,e.lngLat.lat]);setVerts()});
+$('bdraw').onclick=()=>drawing?(endDraw(),R?drawRoute():setRouteData({type:'FeatureCollection',features:[]})):startDraw();
+$('rDraw').onclick=startDraw;
+$('dUndo').onclick=()=>{dpts.pop();setVerts()};
+$('dCancel').onclick=()=>{endDraw();if(R)drawRoute();else setRouteData({type:'FeatureCollection',features:[]})};
+$('dDone').onclick=()=>{if(dpts.length<2){toast('Add at least 2 points');return}const c=dpts.slice();endDraw();analyze(c,'Route '+new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short'}))};
+
+function densify(c,step=25){const out=[c[0]];for(let i=1;i<c.length;i++){const d=hav(c[i-1],c[i]),n=Math.max(1,Math.ceil(d/step));for(let k=1;k<=n;k++)out.push([c[i-1][0]+(c[i][0]-c[i-1][0])*k/n,c[i-1][1]+(c[i][1]-c[i-1][1])*k/n])}return out}
+function smooth(a,k=2){return a.map((_,i)=>{let s=0,n=0;for(let j=i-k;j<=i+k;j++)if(j>=0&&j<a.length&&!isNaN(a[j])){s+=a[j];n++}return n?s/n:NaN})}
+async function analyze(coords,name,quiet){
+  if(!quiet){setTab('route');setSheet('mid');$('rOut').innerHTML='<div class="card small muted">Reading terrain…</div>'}
+  const lons=coords.map(p=>p[0]),lats=coords.map(p=>p[1]),pad=0.004;
+  try{await preload([Math.min(...lons)-pad,Math.min(...lats)-pad,Math.max(...lons)+pad,Math.max(...lats)+pad])}catch(e){$('rOut').innerHTML=`<div class="card">${esc(e.message)}</div>`;return}
+  const pts=densify(coords);const elev=smooth(pts.map(p=>elevSync(p[0],p[1])),1);
+  if(elev.every(isNaN)){$('rOut').innerHTML='<div class="card">Couldn\'t load elevation data for this area.</div>';return}
+  const dist=[0];for(let i=1;i<pts.length;i++)dist.push(dist[i-1]+hav(pts[i-1],pts[i]));
+  const sa=pts.map(p=>slopeSync(p[0],p[1]));const slope=smooth(sa.map(x=>x[0]),1),asp=sa.map(x=>x[1]);
+  /* overhead exposure: steep slopes above within 250 m */
+  const expo=new Array(pts.length).fill(0);
+  for(let i=0;i<pts.length;i+=2){let mx=0;for(let b=0;b<360;b+=22.5)for(let r=40;r<=250;r+=35){const q=dest(pts[i],b,r);const e=elevSync(q[0],q[1]);if(e>elev[i]+15){const s=slopeSync(q[0],q[1])[0];if(s>=30&&s>mx)mx=s}}expo[i]=mx;if(i+1<pts.length)expo[i+1]=mx}
+  let up=0,dn=0,upKm=0,dnKm=0;for(let i=1;i<pts.length;i++){const d=elev[i]-elev[i-1],h=dist[i]-dist[i-1];if(isNaN(d))continue;if(d>0){up+=d;upKm+=h/1000}else{dn-=d;dnKm+=h/1000}}
+  const z=zone(),bandOf=e=>{const b=z.bands;return e>=(b[0]+b[1])/2?0:e>=(b[1]+b[2])/2?1:2};
+  const L=A.length&&A[0]?A:null;
+  const bins=[[0,25,'#4fc1c6','<25°'],[25,30,'#9fe3e6','25–30°'],[30,35,'#f5e04a','30–35°'],[35,40,'#f7941e','35–40°'],[40,45,'#e8452c','40–45°'],[45,90,'#b0227e','45°+']];
+  const bdist=bins.map(()=>0);for(let i=1;i<pts.length;i++){const s=slope[i];const k=bins.findIndex(b=>s>=b[0]&&s<b[1]);if(k>=0)bdist[k]+=dist[i]-dist[i-1]}
+  const total=dist[dist.length-1];const maxS=Math.max(...slope.filter(x=>!isNaN(x)));
+  const steepIdx=slope.map((s,i)=>s>=30?i:-1).filter(i=>i>=0);
+  const expoLen=expo.reduce((s,v,i)=>s+(v>=30&&i?dist[i]-dist[i-1]:0),0),expoPct=total?expoLen/total*100:0,maxExpo=Math.max(0,...expo);
+  /* sections */
+  const sects=[];let cur=null;for(let i=0;i<pts.length;i++){const st=slope[i]>=30||expo[i]>=35;if(st){if(!cur)cur={a:i,b:i};else cur.b=i}else if(cur&&i-cur.b>2){sects.push(cur);cur=null}}if(cur)sects.push(cur);
+  const probAsp=S.probAsp.length?S.probAsp:(L?[...new Set(L.slice(0,2).flatMap(a=>a.lee))]:[]);
+  const allWet=L&&L.some(a=>a.rain24>=2);
+  const sec=sects.map(s=>{const ii=[];for(let i=s.a;i<=s.b;i++)ii.push(i);const ms=Math.max(...ii.map(i=>slope[i])),me=Math.max(...ii.map(i=>expo[i]));
+    const steepI=ii.filter(i=>slope[i]>=30);const ad=steepI.length?vmean(steepI.map(i=>asp[i]),steepI.map(i=>slope[i])):null;const ai=ad==null?null:aspIdx(ad);
+    const em=ii.map(i=>elev[i]).filter(x=>!isNaN(x));const b=bandOf(Math.max(...em));const lvl=L?L[b].lvl:0;
+    const inProb=ai!=null&&(probAsp.includes(ai)||allWet);return {a:dist[s.a],b:dist[s.b],ms,me,ai,b0:Math.min(...em),b1:Math.max(...em),band:b,lvl,inProb,ia:s.a,ib:s.b}});
+  const keyLvl=sec.length?Math.max(...sec.map(s=>s.lvl)):(L?Math.max(...L.map(a=>a.lvl)):0);
+  /* ATES-style class */
+  const pct35=bdist.slice(3).reduce((a,b)=>a+b,0)/total*100;
+  const ates=maxS<30&&expoPct<10?1:(maxS>=40||pct35>15||expoPct>35)?3:2;const ATES=['','Simple','Challenging','Complex'];
+  /* Munter */
+  const steepAsps=new Set(steepIdx.map(i=>aspIdx(asp[i])));
+  const DP=keyLvl>=5?Infinity:2**keyLvl;const rf1=maxS<30?4:maxS<35?3:maxS<40?2:1;
+  let rf2=1;const nSect=[7,0,1],nHalf=[6,7,0,1,2];
+  if(!allWet&&steepAsps.size){if(probAsp.length&&[...steepAsps].every(a=>!probAsp.includes(a)))rf2=4;else if([...steepAsps].every(a=>!nHalf.includes(a)))rf2=3;else if([...steepAsps].every(a=>!nSect.includes(a)))rf2=2}
+  const rf3=S.grp==='small'?(S.spacing?3:2):(S.grp==='large'&&S.spacing?2:1);
+  const RR=steepIdx.length?DP/(rf1*rf2*rf3):(keyLvl>=4&&expoPct>10?DP/(4*rf3):0);
+  const munterBlock=(keyLvl===3&&maxS>=40)||(keyLvl===4&&maxS>=35)||keyLvl>=5;
+  /* verdict */
+  let v=0,head,why=[];
+  if(!L){v=1;head='Terrain only — no forecast loaded';}
+  else if(!steepIdx.length&&expoPct<5){v=keyLvl>=4?1:0;head=keyLvl>=4?'Low-angle route, but big avalanches can run far today':'Low-angle route — reasonable choice'}
+  else if(munterBlock||RR>1.5||(keyLvl>=4&&steepIdx.length)){v=2;head='Not recommended for the selected day'}
+  else if(RR>1||sec.some(s=>s.inProb&&s.lvl>=2)||(ates===3&&keyLvl>=3)){v=1;head='Possible with care — specific hazards on route'}
+  else {v=0;head='Looks reasonable — still verify on the ground'}
+  if(L){if(steepIdx.length)why.push(`Steepest terrain ${fmt(maxS)}° · ${fmt(bdist.slice(2).reduce((a,b)=>a+b,0)/1000,2)} km on slopes ≥ 30°`);
+    if(expoPct>=5)why.push(`${fmt(expoPct)}% of the route sits below slopes ≥ 30° (up to ${fmt(maxExpo)}°) — avalanches can reach you from above`);
+    if(sec.some(s=>s.inProb))why.push(`Steep sections face today's problem aspects (${probAsp.map(i=>ASP[i]).join(' ')||'all, wet'})`);
+    if(munterBlock)why.push(`At ${DNAME[keyLvl]} Munter's rule limits slopes to ${keyLvl===3?'< 40°':keyLvl===4?'< 35°':'no avalanche terrain'}`);
+    if(RR)why.push(`Munter residual risk ${fmt(RR,2)} (≤ 1 acceptable)`);}
+  const VC=['#52b947','#f7941e','#e8452c'];
+  const hrs=(upKm+up/100)/4+dnKm/10+dn/2500;
+  R={coords,name,pts,dist,elev,slope,asp,expo,sec,total,up,dn,maxS,ates,RR,keyLvl,v,head,hrs};
+  drawRoute();
+  $('rOut').innerHTML=`
+  <div class="vbox" style="background:${VC[v]};color:${v===2?'#fff':'#111'}"><h2>${esc(head)}</h2><p>${why.map(esc).join('<br>')||'No steep slopes on or above the route.'}</p></div>
+  <div class="card"><div class="row" style="min-height:0;margin-bottom:8px"><input type="text" id="rName" value="${esc(name)}" aria-label="Route name"><button class="btn" id="rSave">Save</button></div>
+   <div class="kv"><div><b>${fmt(total/1000,1)}</b><span>km</span></div><div><b>${fmt(up)}</b><span>m up · ${fmt(dn)} down</span></div><div><b>${fmt(Math.max(...elev.filter(x=>!isNaN(x))))}</b><span>m high point</span></div>
+   <div><b>${fmt(maxS)}°</b><span>max slope</span></div><div><b>${ATES[ates]}</b><span>terrain (ATES-style)</span></div><div><b>${Math.floor(hrs)}h${String(Math.round(hrs%1*60)).padStart(2,'0')}</b><span>rough time</span></div></div></div>
+  <div class="card"><h3 style="font-size:15px">Profile · slope under your track</h3><svg class="prof" id="prof"></svg><div class="tiny muted">Drag across the profile to find that point on the map.</div></div>
+  <div class="card"><h3 style="font-size:15px">Slope angle along route</h3><div class="dist">${bins.map((b,i)=>`<span style="width:${bdist[i]/total*100}%;background:${b[2]}" title="${b[3]}"></span>`).join('')}</div>
+   <div class="dl">${bins.map((b,i)=>`<span><i style="background:${b[2]}"></i>${b[3]} ${fmt(bdist[i]/total*100)}%</span>`).join('')}</div></div>
+  <div class="card"><h3 style="font-size:15px;margin-bottom:4px">Key sections (${sec.length})</h3>${sec.length?sec.sort((a,b)=>b.ms-a.ms).slice(0,8).map(s=>`<div class="sect" data-a="${s.ia}" data-b="${s.ib}" style="cursor:pointer"><b>km ${fmt(s.a/1000,1)}–${fmt(s.b/1000,1)}</b> · ${fmt(s.ms)}°${s.ai!=null?' '+ASP[s.ai]:''} · ${fmt(s.b0)}–${fmt(s.b1)} m
+    <span class="chip" style="background:${DCOL[s.lvl]};color:${s.lvl>=4?'#fff':'#111'};border:0;margin-left:4px">${DNAME[s.lvl]}</span>
+    <div class="small muted">${s.ms>=30?'Avalanche terrain on the track.':''} ${s.me>=35?`Slopes up to ${fmt(s.me)}° above you.`:''} ${s.inProb?'<b style="color:#ffb3a6">Faces a problem aspect today.</b>':''}</div></div>`).join(''):'<p class="small muted">No sections on or below slopes ≥ 30°.</p>'}</div>
+  <div class="card small"><h3 style="font-size:15px;margin-bottom:6px">Munter reduction method</h3>
+   Danger potential ${DP===Infinity?'∞':DP} (${DNAME[keyLvl]}) ÷ slope ${rf1} ÷ aspect ${rf2} ÷ group ${rf3} = <b>${RR===Infinity?'∞':fmt(RR,2)}</b>
+   <div class="tiny muted" style="margin-top:4px">≤ 1 acceptable residual risk. Slope factor from your steepest section; aspect factor only if every steep part avoids the north sector/half or the bulletin's problem aspects; group settings in Pro. Not valid in wet-snow conditions.</div></div>
+  <div class="card"><div class="btns"><button class="btn" id="rGpx">Export GPX</button><button class="btn" id="rEdit">Redraw</button><button class="btn" id="rClear">Clear</button></div><div class="tiny muted" style="margin-top:6px">Slopes are measured from 10 m elevation data; small cliffs, gullies and cornices won't show. Always cross-check on the ground.</div></div>`;
+  $('rEmpty').style.display='none';
+  drawProfile();
+  $('rSave').onclick=()=>{R.name=$('rName').value||R.name;const rs=ls.get('nadare.routes',[]);const i=rs.findIndex(r=>r.name===R.name);const rec={name:R.name,coords:R.coords,zone:S.zone,t:Date.now()};if(i>=0)rs[i]=rec;else rs.unshift(rec);ls.set('nadare.routes',rs);renderSaved();toast('Saved')};
+  $('rGpx').onclick=exportGpx;$('rEdit').onclick=()=>{startDraw();dpts=R.coords.slice();setVerts()};
+  $('rClear').onclick=()=>{R=null;$('rOut').innerHTML='';$('rEmpty').style.display='';setRouteData({type:'FeatureCollection',features:[]});map.getSource('hl').setData({type:'FeatureCollection',features:[]});updatePlan()};
+  document.querySelectorAll('.sect[data-a]').forEach(el=>el.onclick=()=>{const a=+el.dataset.a,b=+el.dataset.b,ps=R.pts.slice(a,b+1);const bb=ps.reduce((m,p)=>[Math.min(m[0],p[0]),Math.min(m[1],p[1]),Math.max(m[2],p[0]),Math.max(m[3],p[1])],[180,90,-180,-90]);map.fitBounds([[bb[0],bb[1]],[bb[2],bb[3]]],{padding:80,maxZoom:15.5,pitch:S.is3d?60:0});setSheet('min')});
+  if(!quiet){const bb=coords.reduce((m,p)=>[Math.min(m[0],p[0]),Math.min(m[1],p[1]),Math.max(m[2],p[0]),Math.max(m[3],p[1])],[180,90,-180,-90]);map.fitBounds([[bb[0],bb[1]],[bb[2],bb[3]]],{padding:{top:90,bottom:innerHeight*0.48,left:40,right:70},maxZoom:14.5,pitch:S.is3d?55:0})}
+  updatePlan();
+}
+function drawRoute(){if(!R)return;const f=[];for(let i=1;i<R.pts.length;i++)f.push({type:'Feature',properties:{s:Math.round(R.slope[i]||0)},geometry:{type:'LineString',coordinates:[R.pts[i-1],R.pts[i]]}});setRouteData({type:'FeatureCollection',features:f})}
+function drawProfile(){const svg=$('prof');if(!svg||!R)return;const W=svg.clientWidth||320,H=140,pl=34,pb=16,pt=6,cw=W-pl-4,ch=H-pt-pb;
+  const el=R.elev.filter(x=>!isNaN(x));const e0=Math.floor(Math.min(...el)/50)*50,e1=Math.ceil(Math.max(...el)/50)*50||e0+100;
+  const X=d=>pl+d/R.total*cw,Y=e=>pt+ch-(e-e0)/(e1-e0)*ch;const sc=s=>s>=45?'#b0227e':s>=40?'#e8452c':s>=35?'#f7941e':s>=30?'#f5e04a':s>=25?'#9fe3e6':'#4fc1c6';
+  let s='';for(let i=1;i<R.pts.length;i++){if(isNaN(R.elev[i]))continue;s+=`<path d="M${X(R.dist[i-1])},${pt+ch}L${X(R.dist[i-1])},${Y(R.elev[i-1])}L${X(R.dist[i])},${Y(R.elev[i])}L${X(R.dist[i])},${pt+ch}Z" fill="${sc(R.slope[i])}" fill-opacity=".85"/>`;
+    if(R.expo[i]>=30)s+=`<rect x="${X(R.dist[i-1])}" y="${pt}" width="${Math.max(1,X(R.dist[i])-X(R.dist[i-1]))}" height="4" fill="#e8452c"/>`}
+  s+=`<text x="2" y="${pt+10}" font-size="10" fill="#9aa6d1">${e1}m</text><text x="2" y="${pt+ch}" font-size="10" fill="#9aa6d1">${e0}m</text><text x="${W-4}" y="${H-3}" font-size="10" fill="#9aa6d1" text-anchor="end">${fmt(R.total/1000,1)} km</text><text x="${pl}" y="${H-3}" font-size="10" fill="#9aa6d1">red bar = slopes above you</text><line id="pcur" x1="0" x2="0" y1="${pt}" y2="${pt+ch}" stroke="#fff" stroke-width="1.5" visibility="hidden"/>`;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s;
+  const mv=e=>{const r=svg.getBoundingClientRect(),d=Math.max(0,Math.min(1,(e.clientX-r.left-pl*r.width/W)/(cw*r.width/W)))*R.total;let i=R.dist.findIndex(x=>x>=d);if(i<0)i=R.dist.length-1;
+    const l=$('pcur');l.setAttribute('x1',X(R.dist[i]));l.setAttribute('x2',X(R.dist[i]));l.setAttribute('visibility','visible');
+    map.getSource('hl').setData({type:'FeatureCollection',features:[{type:'Feature',properties:{},geometry:{type:'Point',coordinates:R.pts[i]}}]});
+    status(`km ${fmt(R.dist[i]/1000,2)} · ${fmt(R.elev[i])} m · ${fmt(R.slope[i])}° ${ASP[aspIdx(R.asp[i])]}`)};
+  svg.onpointerdown=e=>{svg.setPointerCapture(e.pointerId);mv(e)};svg.onpointermove=e=>{if(e.buttons||e.pointerType==='mouse')mv(e)};svg.onpointerleave=()=>status('')}
+function exportGpx(){const g=`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Nadare" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>${esc(R.name)}</name><trkseg>${R.coords.map(p=>`<trkpt lat="${p[1].toFixed(6)}" lon="${p[0].toFixed(6)}"></trkpt>`).join('')}</trkseg></trk></gpx>`;
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([g],{type:'application/gpx+xml'}));a.download=(R.name||'route').replace(/[^\w\- ]+/g,'')+'.gpx';document.body.appendChild(a);a.click();a.remove();
+  try{navigator.clipboard&&navigator.clipboard.writeText(g)}catch(e){}toast('GPX exported')}
+$('gpxIn').onchange=async e=>{const f=e.target.files[0];if(!f)return;const x=new DOMParser().parseFromString(await f.text(),'application/xml');
+  const pts=[...x.querySelectorAll('trkpt,rtept')].map(p=>[+p.getAttribute('lon'),+p.getAttribute('lat')]).filter(p=>!isNaN(p[0]));
+  if(pts.length<2){toast('No track in that file');return}let s=pts;if(pts.length>600){const k=Math.ceil(pts.length/600);s=pts.filter((_,i)=>i%k===0||i===pts.length-1)}
+  const nm=(x.querySelector('trk>name,rte>name,metadata>name')||{}).textContent||f.name.replace(/\.gpx$/i,'');analyze(s,nm);e.target.value=''};
+function renderSaved(){const rs=ls.get('nadare.routes',[]);$('rSaved').innerHTML=rs.length?rs.map((r,i)=>`<div class="ritem"><span>${esc(r.name)}<br><small class="muted">${new Date(r.t).toLocaleDateString()}</small></span><button class="btn" data-o="${i}">Open</button><button class="btn" data-x="${i}" aria-label="Delete">✕</button></div>`).join(''):'<span class="small muted">None yet.</span>';
+  $('rSaved').querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const r=rs[+b.dataset.o];analyze(r.coords,r.name)});
+  $('rSaved').querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{rs.splice(+b.dataset.x,1);ls.set('nadare.routes',rs);renderSaved()})}
+
+/* ---------- trip tab ---------- */
+const FLAGS=['Recent avalanches','Shooting cracks','Whumpfing (collapse)','Heavy snowfall now','Wind transporting snow','Rapid warming / rain'];
+function renderFlags(){$('flags').innerHTML=FLAGS.map((f,i)=>`<button data-f="${i}">+ ${esc(f)}</button>`).join('');
+  const rec=flags.filter(f=>Date.now()-f.t<48*3.6e6);$('flagLog').innerHTML=rec.length?rec.map(f=>`${new Date(f.t).toLocaleString([], {month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})} · ${esc(f.k)}`).join('<br>')+' <button class="btn" id="flClear" style="min-height:30px;padding:2px 8px;margin-left:6px">Clear</button>':'None logged in the last 48 h.';
+  $('flags').querySelectorAll('button').forEach(b=>b.onclick=()=>{flags.push({t:Date.now(),k:FLAGS[+b.dataset.f]});ls.set('nadare.flags',flags);renderFlags();computeAll();renderCond();toast('Logged')});
+  const c=$('flClear');if(c)c.onclick=()=>{flags=[];ls.set('nadare.flags',flags);renderFlags();computeAll();renderCond()}}
+const CHECK=['Read today\'s JAN bulletin and JMA warnings','Transceiver on, batteries > 50%, group check done at the car','Shovel, probe, (airbag) for everyone','First aid, repair kit, headlamp, spare layers, food & hot drink','Phone charged + offline map / GPX loaded','Trip plan left with someone; 登山届 submitted','Turnaround time agreed (well before sunset)','Agreed which slopes are off-limits today and why','Plan for one at a time on steep slopes; safe spots identified','Group talked about goals, fitness and anyone\'s concerns'];
+function renderCheck(){const k='nadare.chk.'+new Date().toDateString();const st=ls.get(k,{});
+  $('checklist').innerHTML=CHECK.map((c,i)=>`<label class="chk"><input type="checkbox" data-c="${i}" ${st[i]?'checked':''}><span>${esc(c)}</span></label>`).join('');
+  const cnt=()=>{const n=Object.values(ls.get(k,{})).filter(Boolean).length;$('chkCount').textContent=`${n}/${CHECK.length}`};cnt();
+  $('checklist').querySelectorAll('input').forEach(b=>b.onchange=()=>{const s=ls.get(k,{});s[b.dataset.c]=b.checked;ls.set(k,s);cnt()})}
+const TP=['tpParty','tpCar','tpStart','tpBack','tpContact'];
+function updatePlan(){const v=Object.fromEntries(TP.map(i=>[i,$(i).value]));ls.set('nadare.tp',v);const z=zone();
+  const top=A.length&&A[0]?Math.max(...A.map(a=>a.lvl)):0;const d=new Date(refTime()+9*3.6e6);
+  let t=`TRIP PLAN — ${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}\nArea: ${z.name}\n`;
+  if(R)t+=`Route: ${R.name} — ${fmt(R.total/1000,1)} km, +${fmt(R.up)} m, max ${fmt(R.maxS)}°\nStart point: ${R.coords[0][1].toFixed(5)}, ${R.coords[0][0].toFixed(5)}\n`;
+  t+=`Party: ${v.tpParty||'—'}\nCar / start: ${v.tpCar||'—'}\nStart ${v.tpStart||'—'} · Back by ${v.tpBack||'—'}\nAvalanche danger: ${top?DNAME[top]:'—'} (${A.some(a=>a&&a.ov)?'official':'estimate'})\nIf not back 2 h after ${v.tpBack||'return time'}: call 110 (police mountain rescue).\nContact: ${v.tpContact||'—'}`;
+  $('tpText').textContent=t}
+TP.forEach(i=>$(i).addEventListener('input',updatePlan));
+$('tpCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('tpText').textContent);toast('Copied')}catch(e){toast('Select the text to copy')}};
+
+/* ---------- pro tab ---------- */
+function renderPro(){const z=zone();
+  $('ovr').innerHTML=z.bandNames.map((n,i)=>`<label>${esc(n)}<select class="pill" data-o="${i}" style="min-height:36px">${[0,1,2,3,4,5].map(l=>`<option value="${l}" ${+S.override[i]===l?'selected':''}>${l?l+' '+DNAME[l]:'Estimate'}</option>`).join('')}</select></label>`).join('');
+  $('ovr').querySelectorAll('select').forEach(s=>s.onchange=()=>{S.override[+s.dataset.o]=+s.value;save();computeAll();renderCond();if(R)analyze(R.coords,R.name,true)});
+  $('aspSel').innerHTML=ASP.map((a,i)=>`<button data-a="${i}" class="${S.probAsp.includes(i)?'on':''}">${a}</button>`).join('');
+  $('aspSel').querySelectorAll('button').forEach(b=>b.onclick=()=>{const i=+b.dataset.a;S.probAsp=S.probAsp.includes(i)?S.probAsp.filter(x=>x!==i):[...S.probAsp,i];save();b.classList.toggle('on');computeAll();renderCond();if(S.risky)refreshSlope();if(R)analyze(R.coords,R.name,true)});
+  $('chartBand').innerHTML=z.bandNames.map((n,i)=>`<option value="${i}" ${+S.chartBand===i?'selected':''}>${esc(n)} ${z.bands[i]} m</option>`).join('');
+  $('model').value=S.model;$('slopeOp').value=S.slopeOp;$('slopeMin').value=S.slopeMin;$('exag').value=S.exag;$('demSrc').value=S.demSrc;$('grp').value=S.grp;$('spacing').checked=S.spacing}
+$('chartBand').onchange=e=>{S.chartBand=+e.target.value;save();renderCond()};
+$('model').onchange=e=>{S.model=e.target.value;save();loadAll()};
+$('slopeOp').oninput=e=>{S.slopeOp=+e.target.value;save();map.setPaintProperty('slope','raster-opacity',S.slopeOp)};
+$('slopeMin').onchange=e=>{S.slopeMin=+e.target.value;save();refreshSlope()};
+$('exag').oninput=e=>{S.exag=+e.target.value;save();if(S.is3d)map.setTerrain({source:'dem',exaggeration:S.exag})};
+$('demSrc').onchange=e=>{S.demSrc=e.target.value;save();gsiDead=false;location.reload()};
+$('grp').onchange=e=>{S.grp=e.target.value;save();if(R)analyze(R.coords,R.name,true)};
+$('spacing').onchange=e=>{S.spacing=e.target.checked;save();if(R)analyze(R.coords,R.name,true)};
+$('refresh').onclick=loadAll;
+$('rawBtn').onclick=()=>{const r=$('raw');const on=r.style.display==='none';r.style.display=on?'block':'none';$('rawBtn').textContent=on?'Hide':'Show';renderRaw()};
+$('resetAll').onclick=()=>{try{localStorage.removeItem('nadare.s');localStorage.removeItem('nadare.custom')}catch(e){}location.reload()};
+$('useCenter').onclick=async()=>{const c=map.getCenter();const t=tileOf(c.lng,c.lat);await getDEM(DEMZ,t.x,t.y).catch(()=>null);let e=elevSync(c.lng,c.lat);if(isNaN(e))e=1200;e=Math.round(e/50)*50;
+  custom={id:'custom',name:`Map point ${c.lat.toFixed(3)}, ${c.lng.toFixed(3)}`,c:[c.lng,c.lat],view:{center:[c.lng,c.lat],zoom:map.getZoom(),bearing:map.getBearing()},bands:[e+400,e,Math.max(100,e-400)],towns:[],bandNames:['Above','Here','Below']};
+  const i=ZONES.findIndex(z=>z.id==='custom');if(i>=0)ZONES[i]=custom;else ZONES.push(custom);ls.set('nadare.custom',custom);S.zone='custom';S.override=[0,0,0];save();renderZones();renderPro();loadAll();toast('Forecast for map centre')};
+
+/* ---------- chrome / tabs / sheet ---------- */
+function renderZones(){$('zone').innerHTML=ZONES.map(z=>`<option value="${z.id}" ${z.id===S.zone?'selected':''}>${esc(z.name)}</option>`).join('')}
+$('zone').onchange=e=>{S.zone=e.target.value;S.override=[0,0,0];save();renderPro();flyZone();loadAll()};
+document.querySelectorAll('#dayseg button').forEach(b=>{b.classList.toggle('on',+b.dataset.d===S.day);b.onclick=()=>{S.day=+b.dataset.d;save();document.querySelectorAll('#dayseg button').forEach(x=>x.classList.toggle('on',x===b));computeAll();renderCond();if(R)analyze(R.coords,R.name,true);updatePlan()}});
+function setTab(t){document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+t));if(t==='cond')drawChart();if(t==='route')drawProfile()}
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{setTab(b.dataset.t);if($('sheet').classList.contains('min'))setSheet('mid')});
+function setSheet(s){const el=$('sheet');el.classList.remove('min','max');if(s!=='mid')el.classList.add(s)}
+$('grab').onclick=()=>{const el=$('sheet');setSheet(el.classList.contains('min')?'mid':el.classList.contains('max')?'min':'max')};
+{let y0=null;$('grab').addEventListener('touchstart',e=>{y0=e.touches[0].clientY},{passive:true});$('grab').addEventListener('touchend',e=>{if(y0==null)return;const dy=e.changedTouches[0].clientY-y0;const el=$('sheet');if(dy<-30)setSheet(el.classList.contains('min')?'mid':'max');else if(dy>30)setSheet(el.classList.contains('max')?'mid':'min');y0=null})}
+$('b3d').onclick=()=>{S.is3d=!S.is3d;save();$('b3d').textContent=S.is3d?'3D':'2D';$('b3d').classList.toggle('on',S.is3d);if(S.is3d){map.setTerrain({source:'dem',exaggeration:+S.exag});map.easeTo({pitch:62})}else{map.setTerrain(null);map.easeTo({pitch:0,bearing:0})}};
+$('b3d').textContent=S.is3d?'3D':'2D';$('b3d').classList.toggle('on',S.is3d);
+$('blayers').onclick=()=>{$('layers').classList.toggle('open');$('blayers').classList.toggle('on')};
+$('bnorth').onclick=flyZone;
+document.querySelectorAll('#baseSeg button').forEach(b=>b.onclick=()=>setBase(b.dataset.b));setBase(S.base,true);
+const ov=(id,key,fn)=>{$(id).checked=S[key];$(id).onchange=e=>{S[key]=e.target.checked;save();fn()}};
+ov('oSlope','slope',()=>map.setLayoutProperty('slope','visibility',S.slope?'visible':'none'));
+ov('oRisky','risky',refreshSlope);
+ov('oHill','hill',()=>map.setLayoutProperty('hill','visibility',S.hill?'visible':'none'));
+ov('oAmedas','amedas',drawAmedas);
+let me=null;$('bloc').onclick=()=>{if(!navigator.geolocation){toast('Location not available');return}navigator.geolocation.getCurrentPosition(p=>{const c=[p.coords.longitude,p.coords.latitude];
+  if(!me){const el=document.createElement('div');el.style.cssText='width:18px;height:18px;border-radius:50%;background:#4fc1c6;border:3px solid #fff;box-shadow:0 0 0 6px #4fc1c655';me=new maplibregl.Marker({element:el})}me.setLngLat(c).addTo(map);map.flyTo({center:c,zoom:14})},()=>toast('Location permission denied'),{enableHighAccuracy:true,timeout:10000})};
+
+/* ---------- boot ---------- */
+const tp=ls.get('nadare.tp',null);if(tp)TP.forEach(i=>{if(tp[i]!=null)$(i).value=tp[i]});
+renderZones();renderPro();renderFlags();renderCheck();renderSaved();updatePlan();
+loadAll();
+setInterval(()=>{if(document.visibilityState==='visible'&&Date.now()-lastLoad>20*60e3)loadAll()},60e3);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-lastLoad>20*60e3)loadAll()});
+window.__nadare={analyze,get R(){return R},get A(){return A}};
+}
+</script>
+</body>
+</html>
