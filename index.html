@@ -92,6 +92,8 @@ input[type=range]{width:100%;accent-color:var(--acc)}
   </div>
   <h3 style="margin-top:12px">Overlays</h3>
   <div class="row"><label for="oSlope">Slope angle shading</label><input type="checkbox" id="oSlope" checked></div>
+  <div class="row"><label for="oAspect">Slope aspect</label><input type="checkbox" id="oAspect"></div>
+  <div id="aspLegend" style="display:none;align-items:center;gap:10px;margin:2px 0 6px"></div>
   <div class="row"><label for="oRisky">Only today's risky aspects</label><input type="checkbox" id="oRisky"></div>
   <div class="row"><label for="oHill">Hillshade</label><input type="checkbox" id="oHill" checked></div>
   <div class="row"><label for="oBeta">Winter beta: tours, trails, lifts, huts, peaks</label><input type="checkbox" id="oBeta"></div>
@@ -307,6 +309,8 @@ table.raw th{position:sticky;top:0;background:var(--bg2)}
   <div class="card">
     <h3 style="font-size:15px;margin-bottom:8px">Terrain & shading</h3>
     <div class="row"><label for="slopeOp">Shading opacity</label></div><input type="range" id="slopeOp" min="0.2" max="1" step="0.05" value="0.6">
+    <div class="row"><label for="aspOp">Aspect shading opacity</label></div><input type="range" id="aspOp" min="0.2" max="1" step="0.05" value="0.55">
+    <div class="row"><label for="aspMin">Show aspect from</label><select id="aspMin" class="pill" style="min-height:36px"><option value="0">0°</option><option value="15">15°</option><option value="25">25°</option><option value="30">30°</option></select></div>
     <div class="row"><label for="slopeMin">Shade from</label><select id="slopeMin" class="pill" style="min-height:36px"><option value="25">25°</option><option value="27">27°</option><option value="30">30°</option></select></div>
     <div class="row"><label for="exag">3D exaggeration</label></div><input type="range" id="exag" min="1" max="2.5" step="0.1" value="1.3">
     <div class="row"><label for="demSrc">Elevation data</label><select id="demSrc" class="pill" style="min-height:36px"><option value="auto">GSI 10 m → AWS fallback</option><option value="gsi">GSI 10 m only</option><option value="aws">AWS Terrarium</option></select></div>
@@ -381,11 +385,14 @@ const DADV=['',
  'Avoid all avalanche terrain.'];
 
 /* ---------- settings ---------- */
-const DEF={beta:false,lang:null,wheel:'auto',cursorRead:true,hint:true,zone:'asahi',day:0,base:'std',slope:true,risky:false,hill:true,amedas:true,is3d:true,model:'best_match',slopeOp:0.6,slopeMin:27,exag:1.3,demSrc:'auto',grp:'small',spacing:false,override:[0,0,0],probAsp:[],chartBand:0};
+const DEF={aspect:false,aspOp:0.55,aspMin:15,beta:false,lang:null,wheel:'auto',cursorRead:true,hint:true,zone:'asahi',day:0,base:'std',slope:true,risky:false,hill:true,amedas:true,is3d:true,model:'best_match',slopeOp:0.6,slopeMin:27,exag:1.3,demSrc:'auto',grp:'small',spacing:false,override:[0,0,0],probAsp:[],chartBand:0};
 const S=Object.assign({},DEF,ls.get('nadare.s',{}));
 const save=()=>ls.set('nadare.s',S);
 /* ---------- i18n: English key → [Español, Català, 日本語] ---------- */
 const DICT={
+'Slope aspect':['Orientación de la pendiente','Orientació del pendent','斜面方位'],'Aspect shading opacity':['Opacidad de la orientación','Opacitat de l\'orientació','方位表示の不透明度'],'Show aspect from':['Mostrar orientación desde','Mostra l\'orientació des de','方位を表示する斜度'],
+'Colour = direction the slope faces':['Color = hacia dónde mira la ladera','Color = cap on mira el vessant','色＝斜面の向き'],'Aspects of steep terrain (≥ 30°) on route':['Orientaciones del terreno empinado (≥ 30°) en la ruta','Orientacions del terreny dret (≥ 30°) a la ruta','ルート上の急斜面（30°以上）の方位'],
+'problem aspect':['orientación problemática','orientació problemàtica','危険方位'],'No slopes ≥ 30° on the route.':['No hay laderas ≥ 30° en la ruta.','No hi ha vessants ≥ 30° a la ruta.','ルート上に30°以上の斜面はありません。'],
 'Winter beta view':['Vista beta invernal','Vista beta d\'hivern','冬季ベータ表示'],'Winter':['Invierno','Hivern','冬'],'Winter beta: tours, trails, lifts, huts, peaks':['Beta invernal: travesías, senderos, remontes, refugios, cimas','Beta d\'hivern: travesses, senders, remuntadors, refugis, cims','冬季ベータ: ツアー・登山道・リフト・小屋・山頂'],
 'Winter beta':['Beta invernal','Beta d\'hivern','冬季ベータ'],'Show on map':['Mostrar en el mapa','Mostra al mapa','地図に表示'],'Hide from map':['Ocultar del mapa','Amaga del mapa','地図から隠す'],
 'Known ski tours, trails, ropeways, huts and peaks from OpenStreetMap. Tap a line on the map or below to analyse it.':['Travesías de esquí, senderos, teleféricos, refugios y cimas conocidos de OpenStreetMap. Toca una línea en el mapa o aquí abajo para analizarla.','Travesses d\'esquí, senders, telefèrics, refugis i cims coneguts d\'OpenStreetMap. Toca una línia al mapa o aquí sota per analitzar-la.','OpenStreetMapのスキーツアー、登山道、ロープウェイ、小屋、山頂。地図上または下の一覧の線をタップすると分析します。'],
@@ -571,6 +578,13 @@ function slopeAspect(e,i,j,cs){
 }
 
 maplibregl.addProtocol('dem',async(params)=>{const [z,x,y]=parseT(params.url);const t=await getDEM(z,x,y);return {data:await toPNG(encodeTerrarium(t.e))}});
+const ASPC=['#2b6cd8','#1fa9b8','#43b04a','#b5cf3a','#f4d23a','#f39a2b','#e2483c','#8e4fc2'];
+maplibregl.addProtocol('aspect',async(params)=>{
+  const [z,x,y]=parseT(params.url);const tl=await getDEM(z,x,y);const cs=cellM(z,y2lat(y+.5,z)),mn=+S.aspMin,cols=ASPC.map(hex);
+  const im=cx.createImageData(256,256),d=im.data;
+  for(let j=0;j<256;j++)for(let i=0;i<256;i++){const [sl,a]=slopeAspect(tl.e,i,j,cs);if(sl<Math.max(3,mn))continue;const c=cols[aspIdx(a)],k=(j*256+i)*4;d[k]=c[0];d[k+1]=c[1];d[k+2]=c[2];d[k+3]=220}
+  return {data:await toPNG(im)};
+});
 maplibregl.addProtocol('slope',async(params)=>{
   const [z,x,y]=parseT(params.url);const t=await getDEM(z,x,y);
   const lat=y2lat(y+.5,z),cs=cellM(z,lat),bins=slopeBins().map(b=>[b[0],b[1],hex(b[2])]);
@@ -615,6 +629,7 @@ try{map=new maplibregl.Map({
       dem:{type:'raster-dem',tiles:['dem://{z}/{x}/{y}'],tileSize:256,encoding:'terrarium',maxzoom:DEMZ,attribution:'Elevation: GSI / AWS Terrain Tiles'},
       demh:{type:'raster-dem',tiles:['dem://{z}/{x}/{y}'],tileSize:256,encoding:'terrarium',maxzoom:DEMZ},
       slope:{type:'raster',tiles:['slope://{z}/{x}/{y}?v=0'],tileSize:256,minzoom:10,maxzoom:DEMZ},
+      aspect:{type:'raster',tiles:['aspect://{z}/{x}/{y}?v=0'],tileSize:256,minzoom:10,maxzoom:DEMZ},
       route:{type:'geojson',data:{type:'FeatureCollection',features:[]}},
       verts:{type:'geojson',data:{type:'FeatureCollection',features:[]}},
       hl:{type:'geojson',data:{type:'FeatureCollection',features:[]}}
@@ -624,6 +639,7 @@ try{map=new maplibregl.Map({
       ...['std','photo','otm','esri'].map(b=>({id:'b-'+b,type:'raster',source:b,layout:{visibility:b===S.base?'visible':'none'}})),
       {id:'b-winter',type:'raster',source:'winter',layout:{visibility:S.base==='winter'?'visible':'none'},paint:{'raster-saturation':-1,'raster-brightness-min':0.42,'raster-contrast':-0.15,'raster-opacity':0.95}},
       {id:'hill',type:'hillshade',source:'demh',layout:{visibility:S.hill?'visible':'none'},paint:{'hillshade-exaggeration':0.35,'hillshade-shadow-color':'#0b1433'}},
+      {id:'aspect',type:'raster',source:'aspect',layout:{visibility:S.aspect?'visible':'none'},paint:{'raster-opacity':+S.aspOp,'raster-resampling':'nearest'}},
       {id:'slope',type:'raster',source:'slope',layout:{visibility:S.slope?'visible':'none'},paint:{'raster-opacity':+S.slopeOp,'raster-resampling':'nearest'}},
       {id:'beta-path',type:'line',source:'beta',filter:['==',['get','k'],'path'],minzoom:11,layout:{visibility:'none','line-join':'round'},paint:{'line-color':'#7a4b2a','line-width':['interpolate',['linear'],['zoom'],11,1,15,2.2],'line-dasharray':[2,1.5],'line-opacity':0.85}},
       {id:'beta-hike',type:'line',source:'beta',filter:['==',['get','k'],'hike'],layout:{visibility:'none','line-join':'round'},paint:{'line-color':'#b0227e','line-width':['interpolate',['linear'],['zoom'],10,1.5,15,3.5],'line-opacity':0.55}},
@@ -677,6 +693,12 @@ map.on('load',()=>{ if(S.is3d) map.setTerrain({source:'dem',exaggeration:+S.exag
 map.on('error',e=>{ if(e&&e.error&&/slope|dem/.test(String(e.sourceId||''))) status('Elevation tiles failed to load'); });
 
 function setBase(b,init){S.base=b;save();if(MAPOK&&map.getLayer('hill'))winterHill(b==='winter');if(!init)['std','photo','otm','esri','winter'].forEach(x=>map.setLayoutProperty('b-'+x,'visibility',x===b?'visible':'none'));document.querySelectorAll('#baseSeg button').forEach(x=>x.classList.toggle('on',x.dataset.b===b))}
+let aspV=0;function refreshAspect(){aspV++;const s=map.getSource('aspect');if(s&&s.setTiles)s.setTiles([`aspect://{z}/{x}/{y}?v=${aspV}`])}
+function roseSVG(vals,size,labels){const r=size/2-2,c=size/2,mx=vals?Math.max(...vals,1e-9):1;let p='';for(let i=0;i<8;i++){const a0=(i*45-22.5-90)*D2R,a1=(i*45+22.5-90)*D2R,rr=vals?Math.max(r*0.18,r*Math.sqrt(vals[i]/mx)):r;
+  p+=`<path d="M${c},${c} L${c+rr*Math.cos(a0)},${c+rr*Math.sin(a0)} A${rr},${rr} 0 0 1 ${c+rr*Math.cos(a1)},${c+rr*Math.sin(a1)}Z" fill="${ASPC[i]}" fill-opacity="${vals&&!vals[i]?0.15:0.95}" stroke="#0b1433" stroke-width="1"/>`;
+  if(labels){const la=(i*45-90)*D2R,lr=r*0.62;p+=`<text x="${c+lr*Math.cos(la)}" y="${c+lr*Math.sin(la)+3.5}" font-size="${size>80?10:9}" font-weight="700" fill="#0b1433" text-anchor="middle">${esc(ASP[i])}</text>`}}
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true">${p}</svg>`}
+function drawAspLegend(){const el=$('aspLegend');el.style.display=S.aspect?'flex':'none';el.innerHTML=roseSVG(null,74,true)+`<span class="tiny muted">${esc(t('Colour = direction the slope faces'))}${+S.aspMin?' · ≥ '+S.aspMin+'°':''}</span>`}
 let slopeV=0;function refreshSlope(){slopeV++;const s=map.getSource('slope');if(s&&s.setTiles)s.setTiles([`slope://{z}/{x}/{y}?v=${slopeV}`]);drawLegend()}
 function drawLegend(){const b=slopeBins();$('slopeLegend').innerHTML=b.map(x=>`<span style="background:${x[2]}"></span>`).join('');$('slopeLegendL').innerHTML=b.map(x=>`<span>${x[0]}°</span>`).join('')+'<span>+</span>'}
 function flyZone(){const z=zone();map.flyTo({center:z.view.center,zoom:z.view.zoom,bearing:S.is3d?z.view.bearing:0,pitch:S.is3d?62:0,duration:1600})}
@@ -972,6 +994,7 @@ async function analyze(coords,name,quiet){
     if(sec.some(s=>s.inProb))why.push(t("Steep sections face today's problem aspects ({a})",{a:probAsp.map(i=>ASP[i]).join(' ')||t('all, wet')}));
     if(munterBlock)why.push(t("At {l} Munter's rule limits slopes to {x}",{l:t(DNAME[keyLvl]),x:keyLvl===3?'< 40°':keyLvl===4?'< 35°':t('no avalanche terrain')}));
     if(RR)why.push(t('Munter residual risk {r} (≤ 1 acceptable)',{r:fmt(RR,2)}));}
+  const aspD=new Array(8).fill(0);for(let i=1;i<pts.length;i++)if(slope[i]>=30)aspD[aspIdx(asp[i])]+=dist[i]-dist[i-1];
   const VC=['#52b947','#f7941e','#e8452c'];
   const hrs=(upKm+up/100)/4+dnKm/10+dn/2500;
   R={coords,name,pts,dist,elev,slope,asp,expo,sec,total,up,dn,maxS,ates,RR,keyLvl,v,head,hrs};
@@ -982,6 +1005,7 @@ async function analyze(coords,name,quiet){
    <div class="kv"><div><b>${fmt(total/1000,1)}</b><span>km</span></div><div><b>${fmt(up)}</b><span>${esc(t('m up · {d} down',{d:fmt(dn)}))}</span></div><div><b>${fmt(Math.max(...elev.filter(x=>!isNaN(x))))}</b><span>m high point</span></div>
    <div><b>${fmt(maxS)}°</b><span>max slope</span></div><div><b>${t(ATES[ates])}</b><span>terrain (ATES-style)</span></div><div><b>${Math.floor(hrs)}h${String(Math.round(hrs%1*60)).padStart(2,'0')}</b><span>rough time</span></div></div></div>
   <div class="card"><h3 style="font-size:15px">Profile · slope under your track</h3><svg class="prof" id="prof"></svg><div class="tiny muted">Drag across the profile to find that point on the map.</div></div>
+  <div class="card"><h3 style="font-size:15px;margin-bottom:6px">${t('Aspects of steep terrain (≥ 30°) on route')}</h3>${aspD.some(v=>v)?`<div style="display:flex;gap:14px;align-items:center">${roseSVG(aspD,120,true)}<div class="small">${aspD.map((v,i)=>v?`<div><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${ASPC[i]};margin-right:6px"></i>${esc(ASP[i])} ${fmt(v)} m${probAsp.includes(i)?` <b style="color:#ffb3a6">· ${esc(t('problem aspect'))}</b>`:''}</div>`:'').join('')}</div></div>`:`<p class="small muted" style="margin:0">${t('No slopes ≥ 30° on the route.')}</p>`}</div>
   <div class="card"><h3 style="font-size:15px">Slope angle along route</h3><div class="dist">${bins.map((b,i)=>`<span style="width:${bdist[i]/total*100}%;background:${b[2]}" title="${b[3]}"></span>`).join('')}</div>
    <div class="dl">${bins.map((b,i)=>`<span><i style="background:${b[2]}"></i>${b[3]} ${fmt(bdist[i]/total*100)}%</span>`).join('')}</div></div>
   <div class="card"><h3 style="font-size:15px;margin-bottom:4px">${t('Key sections ({n})',{n:sec.length})}</h3>${sec.length?sec.sort((a,b)=>b.ms-a.ms).slice(0,8).map(s=>`<div class="sect" data-a="${s.ia}" data-b="${s.ib}" style="cursor:pointer"><b>km ${fmt(s.a/1000,1)}–${fmt(s.b/1000,1)}</b> · ${fmt(s.ms)}°${s.ai!=null?' '+ASP[s.ai]:''} · ${fmt(s.b0)}–${fmt(s.b1)} m
@@ -1086,6 +1110,8 @@ $('bnorth').onclick=flyZone;$('grab').title='Collapse / expand panel';
 document.querySelectorAll('#baseSeg button').forEach(b=>b.onclick=()=>setBase(b.dataset.b));setBase(S.base,true);
 const ov=(id,key,fn)=>{$(id).checked=S[key];$(id).onchange=e=>{S[key]=e.target.checked;save();fn()}};
 ov('oSlope','slope',()=>map.setLayoutProperty('slope','visibility',S.slope?'visible':'none'));
+ov('oAspect','aspect',()=>{map.setLayoutProperty('aspect','visibility',S.aspect?'visible':'none');drawAspLegend()});drawAspLegend();
+$('aspOp').value=S.aspOp;$('aspMin').value=S.aspMin;$('aspOp').oninput=e=>{S.aspOp=+e.target.value;save();map.setPaintProperty('aspect','raster-opacity',S.aspOp)};$('aspMin').onchange=e=>{S.aspMin=+e.target.value;save();refreshAspect();drawAspLegend()};
 ov('oRisky','risky',refreshSlope);
 ov('oHill','hill',()=>map.setLayoutProperty('hill','visibility',S.hill?'visible':'none'));
 ov('oAmedas','amedas',drawAmedas);
@@ -1098,7 +1124,7 @@ const tp=ls.get('nadare.tp',null);if(tp)TP.forEach(i=>{if(tp[i]!=null)$(i).value
 function setLang(l){S.lang=l;save();LANG=l;ASP=ASPL[l];document.documentElement.lang=l;$('lang').value=l;$('lang2').value=l;
   trBusy=true;try{trTree(document.body)}finally{trBusy=false}
   renderPro();renderFlags();renderCheck();renderSaved();updatePlan();if($('raw').style.display!=='none')$('rawBtn').textContent=t('Hide');
-  if(WX){computeAll();renderCond()}if(R)analyze(R.coords,R.name,true);if(drawing)setVerts();BETA={};$('betaBtn').textContent=t(betaOn?'Hide from map':'Show on map');if(betaOn||$('betaList').innerHTML)refreshBeta()}
+  if(WX){computeAll();renderCond()}if(R)analyze(R.coords,R.name,true);if(drawing)setVerts();drawAspLegend();BETA={};$('betaBtn').textContent=t(betaOn?'Hide from map':'Show on map');if(betaOn||$('betaList').innerHTML)refreshBeta()}
 $('lang').value=LANG;$('lang2').value=LANG;$('lang').onchange=e=>setLang(e.target.value);$('lang2').onchange=e=>setLang(e.target.value);
 trTree(document.body);trObs.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['title','aria-label','placeholder']});
 renderZones();renderPro();renderFlags();renderCheck();renderSaved();updatePlan();
