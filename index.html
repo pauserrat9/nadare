@@ -59,7 +59,7 @@ select.pill{appearance:none;-webkit-appearance:none;padding-right:26px;backgroun
 </style>
 <div id="map" aria-label="3D map"></div>
 <div id="top">
-  <label class="areapill glass" for="zone"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20 9 8l3.5 5L15 9l7 11Z"/><path d="m9 8 1.6 2.8L12 9.5"/></svg><span class="areatxt"><small>Nadare</small><select id="zone" aria-label="Area"></select></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></label>
+  <div class="areapill glass"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20 9 8l3.5 5L15 9l7 11Z"/><path d="m9 8 1.6 2.8L12 9.5"/></svg><label class="areatxt" for="zone"><small>Nadare</small><select id="zone" aria-label="Area"></select></label><button id="bsearch" class="sbtn" title="Search" aria-label="Search places"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/></svg></button></div>
   <div id="dayseg" class="glass" role="tablist" aria-label="Day"><span class="thumb" aria-hidden="true"></span>
     <button data-d="0" class="on">Now</button><button data-d="1">Tmrw</button><button data-d="2">+2</button>
   </div>
@@ -546,6 +546,48 @@ table.raw th{position:sticky;top:0;background:var(--bg2)}
 @media (hover:hover) and (pointer:fine){.chkrow:hover{background:#ffffff0d}}
 .chkrow .sev{width:4px;align-self:stretch;border-radius:2px;flex:none}.chkrow .ci{flex:none}.chkrow small{color:var(--mute)}
 </style>
+<style>
+.sbtn{width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.10);display:grid;place-items:center;flex:none;color:var(--ink)}
+.sbtn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2}
+#search{position:fixed;z-index:35;left:0;right:0;top:0;bottom:0;display:flex;flex-direction:column;padding:calc(var(--safe-t) + 10px) 12px calc(var(--safe-b) + 10px);background:#090d1e;opacity:0;visibility:hidden;transform:translateY(-12px);transition:opacity 160ms ease,transform 160ms ease,visibility 0s 160ms}
+#search.open{opacity:1;visibility:visible;transform:none;transition:opacity 220ms var(--ease-out),transform 260ms var(--ease-out)}
+@media(min-width:900px){#search{left:12px;right:auto;top:calc(var(--safe-t) + 10px);bottom:auto;width:400px;max-height:min(640px,calc(100vh - 40px));border-radius:24px;padding:10px;border:1px solid var(--glass-b);box-shadow:0 24px 60px rgba(0,0,0,.55);transform-origin:top left;transform:scale(.97)}#search.open{transform:none}}
+.sbar{display:flex;gap:8px;align-items:center}
+.sfield{flex:1;display:flex;align-items:center;gap:8px;height:48px;padding:0 12px;border-radius:14px;background:rgba(255,255,255,.09)}
+.sfield svg{width:18px;height:18px;stroke:var(--mute);fill:none;stroke-width:2;flex:none}
+.sfield input{flex:1;border:0!important;background:none!important;padding:0;height:100%;color:var(--ink);outline:none}
+.sfield input::-webkit-search-cancel-button{display:none}
+#sClearQ{border:0;background:rgba(255,255,255,.18);width:22px;height:22px;border-radius:50%;font-size:12px;color:var(--ink);display:none}
+#sCancel2{border:0;background:none;color:var(--acc);font-weight:600;min-height:44px;padding:0 4px}
+.sfilt{display:flex;gap:6px;overflow-x:auto;padding:10px 0 6px;scrollbar-width:none}.sfilt::-webkit-scrollbar{display:none}
+.sfilt button{flex:none;border:0;background:rgba(255,255,255,.08);border-radius:999px;min-height:36px;padding:0 13px;font-size:13px;font-weight:600;color:var(--ink)}
+.sfilt button.on{background:var(--acc);color:var(--acc-ink)}
+#sRes{overflow-y:auto;-webkit-overflow-scrolling:touch;flex:1;margin:0 -4px;padding:0 4px}
+.shead{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);margin:12px 4px 6px}
+.sr{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;text-align:left;padding:9px 6px;border-radius:12px;color:var(--ink)}
+.sr.act,.sr:focus-visible{background:rgba(255,255,255,.09)}
+@media (hover:hover) and (pointer:fine){.sr:hover{background:rgba(255,255,255,.07)}}
+.sr .si{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;flex:none}
+.sr .si svg{width:18px;height:18px;stroke:#fff;fill:none;stroke-width:2}
+.sr .st{flex:1;display:flex;flex-direction:column;line-height:1.25;min-width:0}
+.sr .st b{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sr .st span{font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sr .sd{font-size:12px;color:var(--mute);flex:none;font-variant-numeric:tabular-nums}
+.sr mark{background:none;color:var(--acc);font-weight:700}
+.sempty{padding:28px 8px;text-align:center;color:var(--mute);font-size:14px}
+.pin{display:flex;flex-direction:column;align-items:center;pointer-events:none;animation:pinIn 320ms var(--ease-out)}
+.pin .pb{width:34px;height:34px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);background:var(--acc);border:3px solid #fff;box-shadow:0 6px 16px rgba(0,0,0,.45);display:grid;place-items:center}
+.pin .pb svg{transform:rotate(45deg);width:15px;height:15px;stroke:var(--acc-ink);fill:none;stroke-width:2.4}
+.pin .pl{margin-top:6px;background:var(--glass);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid var(--glass-b);border-radius:8px;padding:2px 8px;font-size:12px;font-weight:700;white-space:nowrap}
+@keyframes pinIn{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:none}}
+.pact{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.pact button{border:0;background:rgba(255,255,255,.1);border-radius:10px;min-height:38px;font-size:12.5px;font-weight:600;color:var(--ink);padding:0 8px}.pact button.pri{background:var(--acc);color:var(--acc-ink)}
+@media (prefers-reduced-motion:reduce){.pin{animation:none}#search{transform:none!important}}
+</style>
+<div id="search" role="dialog" aria-modal="true" aria-label="Search places">
+  <div class="sbar"><div class="sfield"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/></svg><input id="sq" type="search" placeholder="Search peaks, huts, stations…" autocomplete="off" enterkeyhint="search" aria-label="Search places"><button id="sClearQ" aria-label="Clear">✕</button></div><button id="sCancel2">Cancel</button></div>
+  <div class="sfilt" id="sFilt"><button data-f="all" class="on">All</button><button data-f="peak">Peaks</button><button data-f="hut">Huts</button><button data-f="lift">Lifts</button><button data-f="station">Stations</button><button data-f="onsen">Onsen</button><button data-f="ski">Ski areas</button><button data-f="area">Areas</button></div>
+  <div id="sRes" role="listbox"></div>
+</div>
 <div id="toast"></div>
 <div id="readout"></div>
 <div id="hint"><span>Drag to move · Scroll or pinch to zoom · Right-drag or Ctrl + drag to rotate and tilt · Double-click to zoom in</span><br><span id="hintDraw"></span><button id="hintX" style="border:0;background:none;color:var(--acc);padding:0;font-size:12px">Hide tips</button></div>
@@ -763,6 +805,9 @@ const S=Object.assign({},DEF,ls.get('nadare.s',{}));
 const save=()=>ls.set('nadare.s',S);
 /* ---------- i18n: English key → [Español, Català, 日本語] ---------- */
 const DICT={
+'Search places':['Buscar lugares','Cerca llocs','場所を検索'],'Search':['Buscar','Cerca','検索'],'Search peaks, huts, stations…':['Busca cimas, refugios, estaciones…','Cerca cims, refugis, estacions…','山頂・山小屋・駅を検索…'],'All':['Todo','Tot','すべて'],'Peaks':['Cimas','Cims','山頂'],'Huts':['Refugios','Refugis','山小屋'],'Lifts':['Remontes','Remuntadors','索道'],'Stations':['Estaciones','Estacions','駅・観測所'],'Onsen':['Onsen','Onsen','温泉'],'Ski areas':['Estaciones de esquí','Estacions d\'esquí','スキー場'],'Areas':['Zonas','Zones','エリア'],
+'Searching…':['Buscando…','Cercant…','検索中…'],'No places found':['No se encontraron lugares','No s\'han trobat llocs','見つかりませんでした'],'Suggestions':['Sugerencias','Suggeriments','おすすめ'],'Volcano':['Volcán','Volcà','火山'],'Train station':['Estación de tren','Estació de tren','鉄道駅'],'Snow station (JMA)':['Estación de nieve (JMA)','Estació de neu (JMA)','積雪観測所（気象庁）'],'Ski area':['Estación de esquí','Estació d\'esquí','スキー場'],'Trailhead':['Inicio de ruta','Inici de ruta','登山口'],'Forecast area':['Zona de previsión','Zona de previsió','予報エリア'],'Place':['Lugar','Lloc','場所'],
+'Forecast here':['Previsión aquí','Previsió aquí','ここの予報'],'Start route here':['Empezar ruta aquí','Comença la ruta aquí','ここからルート作成'],'Copy coordinates':['Copiar coordenadas','Copia coordenades','座標をコピー'],'Remove pin':['Quitar marcador','Treu el marcador','ピンを削除'],'Ropeway / lift station':['Estación de teleférico / remonte','Estació de telefèric / remuntador','ロープウェイ・リフト駅'],
 'Easy skinning':['Foqueo fácil','Pujada fàcil amb pells','楽な登高'],'Kick turns':['Vueltas María','Voltes maria','キックターン'],'Steep kick turns / bootpack':['Vueltas María empinadas / a pie','Voltes maria dretes / a peu','急なキックターン / ツボ足'],'Bootpack, crampons likely':['A pie, probablemente con crampones','A peu, probablement amb grampons','ツボ足、アイゼンが必要な可能性'],
 'Technical: crampons + ice axe':['Técnico: crampones + piolet','Tècnic: grampons + piolet','技術的: アイゼン＋ピッケル'],'Not viable: rock / cliff':['No viable: roca / cortado','No viable: roca / cingle','不可: 岩・崖'],
 'Easy':['Fácil','Fàcil','初級'],'Intermediate':['Intermedio','Intermedi','中級'],'Advanced':['Avanzado','Avançat','上級'],'Expert':['Experto','Expert','エキスパート'],'Very extreme (no-fall zone)':['Muy extremo (zona sin caída)','Molt extrem (zona sense caiguda)','超エクストリーム（転倒不可）'],'Not skiable: cliff / rock':['No esquiable: cortado / roca','No esquiable: cingle / roca','滑走不可: 崖・岩'],
@@ -1682,6 +1727,78 @@ async function analyze(coords,name,quiet,meta){
   if(!quiet){const bb=coords.reduce((m,p)=>[Math.min(m[0],p[0]),Math.min(m[1],p[1]),Math.max(m[2],p[0]),Math.max(m[3],p[1])],[180,90,-180,-90]);map.fitBounds([[bb[0],bb[1]],[bb[2],bb[3]]],{padding:PAD(),maxZoom:14.5,pitch:S.is3d?55:0})}
   updatePlan();
 }
+/* ---------- search: local index (cached) + Photon + GSI ---------- */
+const SICON={peak:['#ff9f0a','<path d="M3 19 10 6l4 7 2-3 5 9Z"/>'],volcano:['#ff453a','<path d="M3 19 9 9h6l6 10Z"/><path d="M10 6c0-2 2-2 2-4M14 6c0-2-2-2-2-4"/>'],hut:['#bf5af2','<path d="M4 11 12 4l8 7v9H4Z"/><path d="M10 20v-5h4v5"/>'],
+  lift:['#30b0c7','<path d="M3 6 21 3"/><path d="M12 4.5V9"/><rect x="7" y="9" width="10" height="8" rx="2"/>'],station:['#64d2ff','<rect x="6" y="3" width="12" height="13" rx="3"/><path d="M9 20l-2 2M15 20l2 2M6 11h12"/>'],
+  weather:['#5e5ce6','<path d="M7 17a4 4 0 0 1 .5-8 5.5 5.5 0 0 1 10.5 2 3 3 0 0 1-1 6Z"/>'],onsen:['#ff375f','<path d="M5 18c2-2 12-2 14 0"/><path d="M8 13c0-2 2-2 2-4M12 13c0-2 2-2 2-4M16 13c0-2 2-2 2-4" transform="translate(-2 0)"/>'],
+  ski:['#34c759','<path d="m4 20 16-8"/><path d="m4 15 16-8"/><circle cx="15" cy="4" r="1.5"/>'],trail:['#a2845e','<path d="M5 21c3-5 1-9 6-11s3-6 8-7"/>'],area:['#0a84ff','<path d="M2 20 9 8l3.5 5L15 9l7 11Z"/>'],place:['#8e8e93','<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/>']};
+const SFIL={peak:['peak','volcano'],hut:['hut'],lift:['lift'],station:['station','weather'],onsen:['onsen'],ski:['ski'],area:['area']};
+const norm=x=>(x||'').toString().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[\s\-_・·]/g,'');
+let IDX=null,sFilter='all',sSel=0,sItems=[],sPin=null,sTimer=0,sSeq=0;
+function idxFromCache(){const c=ls.get('nadare.idx',null);if(c&&Date.now()-c.t<7*864e5&&c.v===2)return c.d;return null}
+async function loadIndex(){if(IDX)return IDX;const cached=idxFromCache();if(cached){IDX=cached;return IDX}
+  const bb='42.9,141.6,44.2,143.6';
+  const q=`[out:json][timeout:40];(node["natural"~"^(peak|volcano)$"]["name"](${bb});node["tourism"~"^(alpine_hut|wilderness_hut)$"](${bb});way["tourism"~"^(alpine_hut|wilderness_hut)$"](${bb});node["amenity"="shelter"]["name"](${bb});node["aerialway"="station"](${bb});node["railway"="station"]["name"](${bb});node["highway"="trailhead"](${bb});node["natural"="hot_spring"]["name"](${bb});node["tourism"~"^(hotel|guest_house)$"]["name"~"温泉|Onsen|onsen"](${bb});way["landuse"="winter_sports"]["name"](${bb});relation["landuse"="winter_sports"]["name"](${bb}););out center tags;`;
+  let j=null;for(const host of ['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter']){try{const r=await fetch(host,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}});if(r.ok){j=await r.json();break}}catch(e){}}
+  if(!j)return [];const out=[];
+  for(const e of j.elements){const tg=e.tags||{},lat=e.lat??(e.center&&e.center.lat),lon=e.lon??(e.center&&e.center.lon);if(lat==null)continue;
+    const k=tg.natural==='volcano'?'volcano':tg.natural==='peak'?'peak':(tg.tourism==='alpine_hut'||tg.tourism==='wilderness_hut'||tg.amenity==='shelter')?'hut':tg.aerialway==='station'?'lift':tg.railway==='station'?'station':tg.highway==='trailhead'?'trail':(tg.natural==='hot_spring'||tg.tourism)?'onsen':tg.landuse==='winter_sports'?'ski':'place';
+    const n1=tg.name||tg['name:en']||'',n2=tg['name:en']||tg['name:ja-Latn']||tg['name:ja_rm']||'',n3=tg['name:ja-Hira']||tg['name:ja_kana']||'';if(!n1&&!n2&&k!=='lift')continue;
+    out.push([n1||(k==='lift'?'Ropeway / lift station':''),n2,k,+lat.toFixed(5),+lon.toFixed(5),tg.ele?Math.round(parseFloat(tg.ele)):null,n3])}
+  IDX=out;ls.set('nadare.idx',{t:Date.now(),v:2,d:out});return IDX}
+function localItems(){const items=[];ZONES.forEach(z=>items.push({n:z.name,n2:'',k:'area',ll:z.c,zone:z.id}));
+  (AMD?AMD.st:[]).forEach(st=>items.push({n:st.name+' (AMeDAS)',n2:st.en,k:'weather',ll:[st.lon,st.lat],ele:st.alt,st}));
+  (IDX||[]).forEach(a=>items.push({n:a[0],n2:a[1],n3:a[6],k:a[2],ll:[a[4],a[3]],ele:a[5]}));return items}
+function hl(txt,q){if(!q)return esc(txt);const i=norm(txt).indexOf(norm(q));if(i<0||txt.length!==norm(txt).length&&!/^[\x00-\x7f]*$/.test(txt))return esc(txt);return esc(txt.slice(0,i))+'<mark>'+esc(txt.slice(i,i+q.length))+'</mark>'+esc(txt.slice(i+q.length))}
+function scoreItem(it,qn){const ns=[it.n,it.n2,it.n3].filter(Boolean).map(norm);let best=0;for(const n of ns){if(!n)continue;if(n===qn)best=Math.max(best,100);else if(n.startsWith(qn))best=Math.max(best,80);else if(n.includes(qn))best=Math.max(best,55)}return best}
+function kmFromCenter(ll){if(!MAPOK)return null;const c=map.getCenter();return hav([c.lng,c.lat],ll)/1000}
+function sRender(list,q,loading){sItems=list;sSel=0;const el=$('sRes');
+  if(!list.length){el.innerHTML=loading?`<div class="sempty">${esc(t('Searching…'))}</div>`:q?`<div class="sempty">${esc(t('No places found'))}</div>`:'';return}
+  const row=(it,i)=>{const ic=SICON[it.k]||SICON.place,km=kmFromCenter(it.ll);const sub=[t({peak:'Peak',volcano:'Volcano',hut:'Hut',lift:'Lift station',station:'Train station',weather:'Snow station (JMA)',onsen:'Onsen',ski:'Ski area',trail:'Trailhead',area:'Forecast area',place:'Place'}[it.k]||'Place'),it.ele?it.ele+' m':'',it.n2&&it.n2!==it.n?it.n2:'',it.src==='web'?it.sub||'':''].filter(Boolean).join(' · ');
+    return `<button class="sr${i===0?' act':''}" role="option" data-i="${i}"><span class="si" style="background:${ic[0]}"><svg viewBox="0 0 24 24">${ic[1]}</svg></span><span class="st"><b>${hl(it.n||it.n2,q)}</b><span>${esc(sub)}</span></span>${km!=null?`<span class="sd">${km<10?fmt(km,1):fmt(km)} km</span>`:''}</button>`};
+  el.innerHTML=(q?'':`<div class="shead">${esc(t('Suggestions'))}</div>`)+list.map(row).join('');
+  el.querySelectorAll('.sr').forEach(b=>b.onclick=()=>pickResult(sItems[+b.dataset.i]))}
+async function remoteSearch(q,seq){const res=[];const jp=/[\u3040-\u30ff\u3400-\u9fff]/.test(q);const c=MAPOK?map.getCenter():{lng:142.8,lat:43.6};
+  const jobs=[fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=8&lat=${c.lat}&lon=${c.lng}&bbox=139.3,41.3,146.2,45.7`).then(r=>r.json()).then(j=>(j.features||[]).forEach(f=>{const pr=f.properties||{},k=pr.osm_value==='peak'||pr.osm_value==='volcano'?'peak':/hut|shelter/.test(pr.osm_value||'')?'hut':pr.osm_key==='railway'?'station':pr.osm_key==='aerialway'?'lift':'place';
+      res.push({n:pr.name||'',k,ll:f.geometry.coordinates,src:'web',sub:[pr.city||pr.county,pr.state].filter(Boolean).join(', '),ele:pr.extent?null:null})})).catch(()=>{})];
+  if(jp)jobs.push(fetch(`https://msearch.gsi.go.jp/address-search/AddressSearch?q=${encodeURIComponent(q)}`).then(r=>r.json()).then(a=>(a||[]).slice(0,8).forEach(f=>{const [lo,la]=f.geometry.coordinates;if(la>41&&la<46&&lo>139&&lo<146.5)res.push({n:f.properties.title,k:'place',ll:[lo,la],src:'web',sub:'GSI 国土地理院'})})).catch(()=>{}));
+  await Promise.all(jobs);if(seq!==sSeq)return null;return res}
+async function doSearch(){const q=$('sq').value.trim(),qn=norm(q),seq=++sSeq;$('sClearQ').style.display=q?'grid':'none';
+  if(!IDX)loadIndex().then(()=>{if(seq===sSeq)doSearch()}).catch(()=>{});
+  let loc=localItems().filter(it=>sFilter==='all'||(SFIL[sFilter]||[]).includes(it.k));
+  if(!qn){const rec=ls.get('nadare.recent',[]).filter(it=>sFilter==='all'||(SFIL[sFilter]||[]).includes(it.k));const c=MAPOK?map.getCenter():null;
+    const near=loc.filter(it=>it.k==='peak'||it.k==='volcano'||it.k==='hut'||it.k==='lift'||it.k==='area').map(it=>({it,d:c?hav([c.lng,c.lat],it.ll):0})).sort((a,b)=>(a.it.k==='area'?-1:0)-(b.it.k==='area'?-1:0)||a.d-b.d).slice(0,12).map(x=>x.it);
+    sRender(rec.concat(near.filter(n=>!rec.some(r=>r.n===n.n))).slice(0,14),'');return}
+  const scored=loc.map(it=>({it,s:scoreItem(it,qn)})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s||((b.it.ele||0)-(a.it.ele||0))).slice(0,20).map(x=>x.it);
+  sRender(scored,q,true);clearTimeout(sTimer);
+  sTimer=setTimeout(async()=>{if(sFilter!=='all'&&sFilter!=='peak'&&sFilter!=='hut'&&sFilter!=='station'){if(!scored.length)sRender([],q,false);return}
+    const web=await remoteSearch(q,seq);if(!web)return;const merged=scored.slice();web.forEach(w=>{if(!w.n)return;if(sFilter!=='all'&&!(SFIL[sFilter]||[]).includes(w.k))return;if(!merged.some(m=>hav(m.ll,w.ll)<400&&(norm(m.n)===norm(w.n)||norm(m.n2)===norm(w.n))))merged.push(w)});sRender(merged.slice(0,25),q,false)},260)}
+function openSearch(){$('search').classList.add('open');$('sq').value='';doSearch();setTimeout(()=>$('sq').focus(),40)}
+function closeSearch(){$('search').classList.remove('open');$('sq').blur()}
+function dropPin(it){if(!MAPOK)return;if(sPin)sPin.remove();const el=document.createElement('div');el.className='pin';const ic=SICON[it.k]||SICON.place;
+  el.innerHTML=`<div class="pb"><svg viewBox="0 0 24 24">${ic[1]}</svg></div><div class="pl">${esc(it.n||it.n2)}</div>`;sPin=new maplibregl.Marker({element:el,anchor:'bottom'}).setLngLat(it.ll).addTo(map)}
+async function pickResult(it){if(!it)return;closeSearch();const rec=ls.get('nadare.recent',[]).filter(r=>!(r.n===it.n&&hav(r.ll,it.ll)<50));rec.unshift({n:it.n,n2:it.n2||'',k:it.k,ll:it.ll,ele:it.ele||null,zone:it.zone});ls.set('nadare.recent',rec.slice(0,6));
+  if(it.k==='area'&&it.zone){$('zone').value=it.zone;$('zone').dispatchEvent(new Event('change'));return}
+  if(!MAPOK)return;map.flyTo({center:it.ll,zoom:it.k==='peak'||it.k==='volcano'?13.8:14.6,pitch:S.is3d?60:0,padding:PAD(),duration:1400,essential:true});dropPin(it);
+  const tl=tileOf(it.ll[0],it.ll[1]);await getDEM(DEMZ,tl.x,tl.y).catch(()=>null);const e=elevSync(it.ll[0],it.ll[1]),[sl,as]=slopeSync(it.ll[0],it.ll[1]);
+  const box=document.createElement('div');box.style.minWidth='230px';const ele=it.ele||(isNaN(e)?null:Math.round(e));
+  box.innerHTML=`<b style="font-size:15px">${esc(it.n||it.n2)}</b><div class="tiny muted" style="margin-top:2px">${esc(t({peak:'Peak',volcano:'Volcano',hut:'Hut',lift:'Lift station',station:'Train station',weather:'Snow station (JMA)',onsen:'Onsen',ski:'Ski area',trail:'Trailhead',place:'Place'}[it.k]||'Place'))}${ele?' · '+ele+' m':''}${!isNaN(sl)?' · '+fmt(sl)+'° '+ASP[aspIdx(as)]:''}</div>
+   ${it.st?`<div class="small" style="margin-top:6px">❄ ${fmt(it.st.snow)} cm · +${fmt(it.st.s24)} /24h · ${fmt(it.st.temp,1)}°C</div>`:''}
+   <div class="tiny muted" style="margin-top:4px">${it.ll[1].toFixed(5)}, ${it.ll[0].toFixed(5)}</div>
+   <div class="pact"><button class="pri" data-a="fc">${esc(t('Forecast here'))}</button><button data-a="rt">${esc(t('Start route here'))}</button><button data-a="cp">${esc(t('Copy coordinates'))}</button><button data-a="x">${esc(t('Remove pin'))}</button></div>`;
+  const pop=new maplibregl.Popup({offset:[0,-54],maxWidth:'300px'}).setLngLat(it.ll).setDOMContent(box).addTo(map);
+  box.onclick=async ev=>{const a=ev.target.closest('button');if(!a)return;const k=a.dataset.a;
+    if(k==='fc'){pop.remove();map.jumpTo({center:it.ll});$('useCenter').click()}
+    else if(k==='rt'){pop.remove();startDraw();edAdd(it.ll)}
+    else if(k==='cp'){try{await navigator.clipboard.writeText(`${it.ll[1].toFixed(5)}, ${it.ll[0].toFixed(5)}`);toast(t('Copied'))}catch(e){toast(`${it.ll[1].toFixed(5)}, ${it.ll[0].toFixed(5)}`)}}
+    else if(k==='x'){pop.remove();if(sPin){sPin.remove();sPin=null}}}}
+$('bsearch').onclick=openSearch;$('sCancel2').onclick=closeSearch;$('sClearQ').onclick=()=>{$('sq').value='';doSearch();$('sq').focus()};
+$('sq').addEventListener('input',doSearch);
+$('sq').addEventListener('keydown',e=>{const rows=$('sRes').querySelectorAll('.sr');if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();sSel=Math.max(0,Math.min(rows.length-1,sSel+(e.key==='ArrowDown'?1:-1)));rows.forEach((r,i)=>r.classList.toggle('act',i===sSel));rows[sSel]&&rows[sSel].scrollIntoView({block:'nearest'})}
+  else if(e.key==='Enter'){e.preventDefault();pickResult(sItems[sSel])}else if(e.key==='Escape'){e.stopPropagation();closeSearch()}});
+$('sFilt').querySelectorAll('button').forEach(b=>b.onclick=()=>{sFilter=b.dataset.f;$('sFilt').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));doSearch();$('sq').focus()});
+addEventListener('keydown',e=>{if($('search').classList.contains('open'))return;if((e.key==='k'&&(e.metaKey||e.ctrlKey))||(e.key==='/'&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))){e.preventDefault();openSearch()}},true);
+setTimeout(()=>{if(!idxFromCache())loadIndex().catch(()=>{})},4000);
 /* ---------- finish route ---------- */
 function openModal(id){$('scrim').classList.add('on');$(id).classList.add('open');$(id).scrollTop=0;setTimeout(()=>{const f=$(id).querySelector('input,button');if(f&&DESK())f.focus()},60)}
 function closeModal(id){$(id).classList.remove('open');if(!document.querySelector('.modal.open'))$('scrim').classList.remove('on')}
