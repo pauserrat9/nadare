@@ -380,7 +380,6 @@ table.raw th{position:sticky;top:0;background:var(--bg2)}
   </div>
   <div class="card">
     <h3 style="font-size:15px;margin-bottom:8px">Desktop controls</h3>
-    <div class="row"><label for="wheel">Scroll / trackpad</label><select id="wheel" class="pill" style="min-height:36px"><option value="auto">Auto-detect</option><option value="trackpad">Trackpad: scroll pans, pinch zooms</option><option value="mouse">Mouse wheel: scroll zooms</option></select></div>
     <div class="row"><label for="cursorRead">Slope readout under cursor</label><input type="checkbox" id="cursorRead"></div>
   </div>
   <div class="card">
@@ -511,11 +510,17 @@ table.raw th{position:sticky;top:0;background:var(--bg2)}
 </div>
 <div id="toast"></div>
 <div id="readout"></div>
-<div id="hint"><span>Two-finger scroll: pan · Pinch: zoom · Shift + scroll: rotate · Option/Alt + scroll: tilt · Right-drag: tilt · Arrows / + −: move</span><br><span id="hintDraw"></span><button id="hintX" style="border:0;background:none;color:var(--acc);padding:0;font-size:12px">Hide tips</button></div>
+<div id="hint"><span>Drag to move · Scroll or pinch to zoom · Right-drag or Ctrl + drag to rotate and tilt · Double-click to zoom in</span><br><span id="hintDraw"></span><button id="hintX" style="border:0;background:none;color:var(--acc);padding:0;font-size:12px">Hide tips</button></div>
 <div id="loadErr"><div><h2>Map library didn't load</h2><p class="muted">Check your connection and reload.</p></div></div>
 
 <style id="theme">
 /* ===== Nadare design system ===== */
+html{touch-action:manipulation;-webkit-text-size-adjust:100%}
+input,select,textarea{font-size:16px!important}
+#bnorth svg{transition:transform 120ms linear}
+#bnorth.rot{color:var(--acc)}
+.maplibregl-canvas-container.maplibregl-interactive{cursor:grab}.maplibregl-canvas-container.maplibregl-interactive:active{cursor:grabbing}
+.drawing .maplibregl-canvas-container.maplibregl-interactive{cursor:crosshair}
 :root{
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue","Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif;
   --bg:#070b1a;--bg2:#0f1630;--bg3:#1a2342;--line:rgba(255,255,255,.08);--ink:#f2f5ff;--mute:#98a2c3;--faint:rgba(255,255,255,.055);
@@ -720,6 +725,7 @@ const S=Object.assign({},DEF,ls.get('nadare.s',{}));
 const save=()=>ls.set('nadare.s',S);
 /* ---------- i18n: English key → [Español, Català, 日本語] ---------- */
 const DICT={
+'Drag to move · Scroll or pinch to zoom · Right-drag or Ctrl + drag to rotate and tilt · Double-click to zoom in':['Arrastra para mover · Rueda o pellizco para zoom · Clic derecho o Ctrl + arrastrar para girar e inclinar · Doble clic para acercar','Arrossega per moure · Roda o pessic per fer zoom · Clic dret o Ctrl + arrossegar per girar i inclinar · Doble clic per apropar','ドラッグで移動 · スクロール／ピンチでズーム · 右ドラッグまたはCtrl＋ドラッグで回転・傾き · ダブルクリックで拡大'],
 'Add waypoint':['Añadir punto','Afegir punt','ポイント追加'],'Add waypoint here':['Añadir punto aquí','Afegir punt aquí','ここにポイント追加'],
 'Ahead: {s}° {a} slope{p}, {l} danger. Check for cracking, whumpfing and fresh drifts before committing; one at a time.':['Delante: ladera de {s}° {a}{p}, peligro {l}. Busca grietas, whumpfs y acumulaciones recientes antes de entrar; de uno en uno.','Davant: vessant de {s}° {a}{p}, perill {l}. Busca esquerdes, whumpfs i acumulacions recents abans d\'entrar; d\'un en un.','この先: {s}° {a} 斜面{p}、危険度「{l}」。入る前にクラック・ワッフ音・新しい吹き溜まりを確認。一人ずつ。'],
 'Anyone feeling unsure → talk it through. Any one person can veto a slope.':['Si alguien duda → habladlo. Cualquiera puede vetar una ladera.','Si algú dubta → parleu-ne. Qualsevol pot vetar un vessant.','誰かが不安なら話し合う。一人でも反対なら斜面は諦める。'],
@@ -991,7 +997,7 @@ const ras=(tiles,max,attr,ext)=>Object.assign({type:'raster',tiles:[tiles],tileS
 const GSIA='<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank">国土地理院</a>';
 let MAPOK=true,map;const NOOP=new Proxy(function(){},{get:(t,k)=>k==='then'?undefined:NOOP,apply:()=>NOOP});
 try{map=new maplibregl.Map({
-  container:'map',maxPitch:80,scrollZoom:false,dragRotate:true,pitch:S.is3d?62:0,attributionControl:{compact:true},
+  container:'map',maxPitch:80,scrollZoom:true,dragRotate:true,dragPan:true,touchPitch:true,touchZoomRotate:true,doubleClickZoom:true,pitchWithRotate:true,pitch:S.is3d?62:0,attributionControl:{compact:true},
   center:z0.view.center,zoom:z0.view.zoom,bearing:S.is3d?z0.view.bearing:0,
   style:{version:8,
     sources:{
@@ -1042,26 +1048,16 @@ const DESK=()=>innerWidth>=900;
 const PAD=()=>DESK()?{top:70,bottom:40,left:450,right:90}:{top:90,bottom:Math.round(innerHeight*0.48),left:30,right:70};
 function applyPad(){if(MAPOK)map.setPadding(DESK()?{top:0,bottom:0,left:420,right:0}:{top:0,bottom:0,left:0,right:0})}
 if(MAPOK){map.on('load',applyPad);addEventListener('resize',applyPad)}
-/* trackpad / mouse wheel handling */
-let wheelKind=null,wheelT=0;
-function wheelIsTrackpad(e){if(S.wheel==='trackpad')return true;if(S.wheel==='mouse')return false;
-  const now=performance.now();if(now-wheelT>400)wheelKind=null;wheelT=now;
-  if(wheelKind)return wheelKind==='t';
-  const t=e.deltaMode===0&&(Math.abs(e.deltaX)>0||Math.abs(e.deltaY)<40||!Number.isInteger(e.deltaY));wheelKind=t?'t':'m';return t}
-if(MAPOK)map.getCanvasContainer().addEventListener('wheel',e=>{
-  e.preventDefault();const k=e.deltaMode===1?16:e.deltaMode===2?400:1,dx=e.deltaX*k,dy=e.deltaY*k;
-  const r=map.getCanvasContainer().getBoundingClientRect(),pt=[e.clientX-r.left,e.clientY-r.top],around=map.unproject(pt);
-  if(e.ctrlKey||e.metaKey){map.easeTo({zoom:map.getZoom()-dy*0.012,around,duration:0});return}
-  if(e.shiftKey){map.easeTo({bearing:map.getBearing()+(dx||dy)*0.25,duration:0});return}
-  if(e.altKey){map.easeTo({pitch:Math.max(0,Math.min(80,map.getPitch()-(dy||dx)*0.2)),duration:0});return}
-  if(wheelIsTrackpad(e)){map.panBy([dx,dy],{duration:0})}
-  else{map.easeTo({zoom:map.getZoom()-Math.sign(dy)*Math.min(1,Math.abs(dy)/100)*0.5,around,duration:160})}
-},{passive:false});
-/* Safari trackpad pinch */
-let gz=null;if(MAPOK){const cc=map.getCanvasContainer();
-  cc.addEventListener('gesturestart',e=>{e.preventDefault();gz=map.getZoom()});
-  cc.addEventListener('gesturechange',e=>{e.preventDefault();if(gz!=null)map.easeTo({zoom:gz+Math.log2(e.scale),bearing:map.getBearing(),duration:0})});
-  cc.addEventListener('gestureend',e=>{e.preventDefault();gz=null})}
+/* Google-Maps-style navigation: drag = move, scroll/pinch = zoom at cursor, right-drag / Ctrl-drag = rotate & tilt,
+   touch: pinch zoom, twist rotate, two-finger drag tilt, double-tap zoom. Tuned rates feel closer to Google Maps. */
+if(MAPOK){map.scrollZoom.setWheelZoomRate(1/320);map.scrollZoom.setZoomRate(1/70);map.touchZoomRotate.enableRotation();
+  /* Safari trackpad: two-finger rotate gesture rotates the map (zoom stays with the pinch handler) */
+  let gB=null;const cc=map.getCanvasContainer();
+  cc.addEventListener('gesturestart',e=>{e.preventDefault();gB={b:map.getBearing(),r:e.rotation||0}},{passive:false});
+  cc.addEventListener('gesturechange',e=>{e.preventDefault();if(gB&&Math.abs(e.rotation-gB.r)>4)map.setBearing(gB.b-(e.rotation-gB.r))},{passive:false});
+  cc.addEventListener('gestureend',e=>{e.preventDefault();gB=null},{passive:false});
+  /* compass follows the map, like Google Maps */
+  const cmp=()=>{const g=$('bnorth').querySelector('svg');g.style.transform=`rotate(${-map.getBearing()}deg)`;$('bnorth').classList.toggle('rot',Math.abs(map.getBearing())>1||map.getPitch()>1)};map.on('rotate',cmp);map.on('pitch',cmp);map.on('load',cmp)}
 /* cursor slope readout (desktop) */
 let roT=0;if(MAPOK)map.on('mousemove',e=>{const ro=$('readout');if(!S.cursorRead||!matchMedia('(pointer:fine)').matches){ro.style.display='none';return}
   const now=performance.now();if(now-roT<40)return;roT=now;const {lng,lat}=e.lngLat,tt=tileOf(lng,lat),key=`${S.demSrc}/${DEMZ}/${tt.x}/${tt.y}`;
@@ -1694,7 +1690,7 @@ function renderPro(){const z=zone();
   $('aspSel').querySelectorAll('button').forEach(b=>b.onclick=()=>{const i=+b.dataset.a;S.probAsp=S.probAsp.includes(i)?S.probAsp.filter(x=>x!==i):[...S.probAsp,i];save();b.classList.toggle('on');computeAll();renderCond();if(S.risky)refreshSlope();if(R)analyze(R.coords,R.name,true)});
   $('chartBand').innerHTML=z.bandNames.map((n,i)=>`<option value="${i}" ${+S.chartBand===i?'selected':''}>${esc(t(n))} ${z.bands[i]} m</option>`).join('');
   $('model').value=S.model;$('slopeOp').value=S.slopeOp;$('slopeMin').value=S.slopeMin;$('exag').value=S.exag;$('demSrc').value=S.demSrc;$('grp').value=S.grp;$('spacing').checked=S.spacing}
-$('wheel').value=S.wheel;$('cursorRead').checked=S.cursorRead;$('wheel').onchange=e=>{S.wheel=e.target.value;save()};$('cursorRead').onchange=e=>{S.cursorRead=e.target.checked;save()};
+$('cursorRead').checked=S.cursorRead;$('cursorRead').onchange=e=>{S.cursorRead=e.target.checked;save()};
 if(!S.hint)$('hint').style.cssText='display:none!important';$('hintX').onclick=()=>{S.hint=false;save();$('hint').style.cssText='display:none!important'};
 $('chartBand').onchange=e=>{S.chartBand=+e.target.value;save();renderCond()};
 $('model').onchange=e=>{S.model=e.target.value;save();loadAll()};
@@ -1743,7 +1739,7 @@ addEventListener('resize',moveTabInd);requestAnimationFrame(()=>{setSheet('mid',
 $('b3d').onclick=()=>{S.is3d=!S.is3d;save();$('b3d').textContent=S.is3d?'3D':'2D';$('b3d').classList.toggle('on',S.is3d);if(S.is3d){map.setTerrain({source:'dem',exaggeration:+S.exag});map.easeTo({pitch:62})}else{map.setTerrain(null);map.easeTo({pitch:0,bearing:0})}};
 $('b3d').textContent=S.is3d?'3D':'2D';$('b3d').classList.toggle('on',S.is3d);
 $('blayers').onclick=()=>{$('layers').classList.toggle('open');$('blayers').classList.toggle('on')};
-$('bnorth').onclick=flyZone;$('grab').title='Collapse / expand panel';
+$('bnorth').onclick=()=>{if(Math.abs(map.getBearing())>1)map.easeTo({bearing:0,duration:450});else flyZone()};$('grab').title='Collapse / expand panel';
 document.querySelectorAll('#baseSeg button').forEach(b=>b.onclick=()=>setBase(b.dataset.b));setBase(S.base,true);
 const ov=(id,key,fn)=>{$(id).checked=S[key];$(id).onchange=e=>{S[key]=e.target.checked;save();fn()}};
 ov('oSlope','slope',()=>map.setLayoutProperty('slope','visibility',S.slope?'visible':'none'));
