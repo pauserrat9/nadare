@@ -63,6 +63,7 @@ select.pill{appearance:none;-webkit-appearance:none;padding-right:26px;backgroun
   <button class="fab on" id="b3d" title="3D / 2D">3D</button>
   <button class="fab" id="blayers" title="Layers" aria-label="Layers"><svg viewBox="0 0 24 24"><path d="M12 3 2 8l10 5 10-5-10-5Z"/><path d="m2 13 10 5 10-5"/></svg></button>
   <button class="fab" id="bdraw" title="Draw route" aria-label="Draw route"><svg viewBox="0 0 24 24"><path d="M4 19c4-1 4-7 8-8s5 4 8-6"/><circle cx="4" cy="19" r="1.5"/><circle cx="20" cy="5" r="1.5"/></svg></button>
+  <button class="fab" id="bwinter" title="Winter beta view" aria-label="Winter beta view"><svg viewBox="0 0 24 24"><path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 2 3-2M9 20l3-2 3 2"/></svg></button>
   <button class="fab" id="bloc" title="My location" aria-label="My location"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
   <button class="fab" id="bnorth" title="Reset view" aria-label="Reset view"><svg viewBox="0 0 24 24"><path d="m12 3 5 16-5-4-5 4 5-16Z"/></svg></button>
 </div>
@@ -87,12 +88,13 @@ input[type=range]{width:100%;accent-color:var(--acc)}
   <select id="lang2" class="pill" style="width:100%;min-height:38px" aria-label="Language"><option value="en">English</option><option value="es">Español</option><option value="ca">Català</option><option value="ja">日本語</option></select>
   <h3 style="margin-top:12px">Base map</h3>
   <div class="seg" id="baseSeg">
-    <button data-b="std" class="on">Topo (GSI)</button><button data-b="photo">Satellite</button><button data-b="otm">OpenTopo</button><button data-b="esri">Esri</button>
+    <button data-b="std" class="on">Topo (GSI)</button><button data-b="photo">Satellite</button><button data-b="otm">OpenTopo</button><button data-b="esri">Esri</button><button data-b="winter">Winter</button>
   </div>
   <h3 style="margin-top:12px">Overlays</h3>
   <div class="row"><label for="oSlope">Slope angle shading</label><input type="checkbox" id="oSlope" checked></div>
   <div class="row"><label for="oRisky">Only today's risky aspects</label><input type="checkbox" id="oRisky"></div>
   <div class="row"><label for="oHill">Hillshade</label><input type="checkbox" id="oHill" checked></div>
+  <div class="row"><label for="oBeta">Winter beta: tours, trails, lifts, huts, peaks</label><input type="checkbox" id="oBeta"></div>
   <div class="row"><label for="oAmedas">Live snow stations (JMA)</label><input type="checkbox" id="oAmedas" checked></div>
   <div class="legend" id="slopeLegend"></div>
   <div class="legend-l" id="slopeLegendL"></div>
@@ -225,6 +227,11 @@ input[type=text],input[type=number],input[type=time],textarea{background:var(--b
     <div class="btns"><button class="btn pri" id="rDraw">Draw route</button><label class="btn" for="gpxIn">Import GPX</label><input type="file" id="gpxIn" accept=".gpx,application/gpx+xml,text/xml" hidden></div>
   </div>
   <div id="rOut"></div>
+  <div class="card" id="betaCard">
+    <div class="row" style="min-height:0"><h3 style="font-size:15px;flex:1">Winter beta</h3><button class="btn" id="betaBtn" style="min-height:34px;padding:4px 10px">Show on map</button></div>
+    <p class="tiny muted" style="margin:4px 0 8px">Known ski tours, trails, ropeways, huts and peaks from OpenStreetMap. Tap a line on the map or below to analyse it.</p>
+    <div class="rlist" id="betaList"></div>
+  </div>
   <div class="card">
     <h3 style="font-size:15px;margin-bottom:8px">Saved routes</h3>
     <div class="rlist" id="rSaved"><span class="small muted">None yet.</span></div>
@@ -332,6 +339,10 @@ table.raw th{position:sticky;top:0;background:var(--bg2)}
 <style>
 .amk{background:#0b1433e6;border:1px solid var(--acc);color:#fff;border-radius:8px;padding:2px 6px;font:700 11px/1.2 "Red Hat Text";white-space:nowrap;cursor:pointer;text-align:center}
 .amk small{display:block;font-weight:500;color:#bfe9eb}
+.bpoi{display:flex;align-items:center;gap:4px;font:600 11px/1.1 "Red Hat Text";color:#0b1433;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;white-space:nowrap;cursor:pointer;pointer-events:auto}
+.bpoi i{font-style:normal;display:grid;place-items:center;width:18px;height:18px;border-radius:5px;background:#fff;border:1.5px solid #0b1433;font-size:11px;text-shadow:none}
+.bpoi.hut i{background:#e8452c;color:#fff;border-color:#fff}
+.bpoi.st i{background:#0b1433;color:#fff;border-color:#fff}
 .zmk{width:34px;height:34px;border-radius:10px;border:2px solid #fff;display:grid;place-items:center;font:800 16px "Red Hat Display";color:#111;box-shadow:0 2px 8px #0009;cursor:pointer}
 .maplibregl-popup-content{background:var(--bg2);color:var(--ink);border-radius:12px;font-size:13px;padding:10px 12px}
 .maplibregl-popup-tip{border-top-color:var(--bg2)!important;border-bottom-color:var(--bg2)!important}
@@ -370,11 +381,18 @@ const DADV=['',
  'Avoid all avalanche terrain.'];
 
 /* ---------- settings ---------- */
-const DEF={lang:null,wheel:'auto',cursorRead:true,hint:true,zone:'asahi',day:0,base:'std',slope:true,risky:false,hill:true,amedas:true,is3d:true,model:'best_match',slopeOp:0.6,slopeMin:27,exag:1.3,demSrc:'auto',grp:'small',spacing:false,override:[0,0,0],probAsp:[],chartBand:0};
+const DEF={beta:false,lang:null,wheel:'auto',cursorRead:true,hint:true,zone:'asahi',day:0,base:'std',slope:true,risky:false,hill:true,amedas:true,is3d:true,model:'best_match',slopeOp:0.6,slopeMin:27,exag:1.3,demSrc:'auto',grp:'small',spacing:false,override:[0,0,0],probAsp:[],chartBand:0};
 const S=Object.assign({},DEF,ls.get('nadare.s',{}));
 const save=()=>ls.set('nadare.s',S);
 /* ---------- i18n: English key → [Español, Català, 日本語] ---------- */
 const DICT={
+'Winter beta view':['Vista beta invernal','Vista beta d\'hivern','冬季ベータ表示'],'Winter':['Invierno','Hivern','冬'],'Winter beta: tours, trails, lifts, huts, peaks':['Beta invernal: travesías, senderos, remontes, refugios, cimas','Beta d\'hivern: travesses, senders, remuntadors, refugis, cims','冬季ベータ: ツアー・登山道・リフト・小屋・山頂'],
+'Winter beta':['Beta invernal','Beta d\'hivern','冬季ベータ'],'Show on map':['Mostrar en el mapa','Mostra al mapa','地図に表示'],'Hide from map':['Ocultar del mapa','Amaga del mapa','地図から隠す'],
+'Known ski tours, trails, ropeways, huts and peaks from OpenStreetMap. Tap a line on the map or below to analyse it.':['Travesías de esquí, senderos, teleféricos, refugios y cimas conocidos de OpenStreetMap. Toca una línea en el mapa o aquí abajo para analizarla.','Travesses d\'esquí, senders, telefèrics, refugis i cims coneguts d\'OpenStreetMap. Toca una línia al mapa o aquí sota per analitzar-la.','OpenStreetMapのスキーツアー、登山道、ロープウェイ、小屋、山頂。地図上または下の一覧の線をタップすると分析します。'],
+'Unnamed ski tour':['Travesía sin nombre','Travessa sense nom','名称未設定のスキーツアー'],'Trail':['Sendero','Sender','登山道'],'Peak':['Cima','Cim','山頂'],'Shelter':['Refugio libre','Refugi lliure','避難小屋'],'Hut':['Refugio','Refugi','山小屋'],'Lift station':['Estación de remonte','Estació de remuntador','リフト・ロープウェイ駅'],'Capacity':['Capacidad','Capacitat','収容人数'],
+'Ski tour':['Travesía de esquí','Travessa d\'esquí','スキーツアー'],'Trail (summer line)':['Sendero (trazado de verano)','Sender (traçat d\'estiu)','登山道（夏道）'],'Ski run':['Pista de esquí','Pista d\'esquí','ゲレンデ'],'Hiking route':['Ruta de senderismo','Ruta de senderisme','登山ルート'],'Analyze this line':['Analizar esta línea','Analitza aquesta línia','この線を分析'],
+'No ski-touring lines mapped in OpenStreetMap here yet. Summer trails are shown as dashed brown lines; winter lines often differ.':['Aún no hay travesías de esquí en OpenStreetMap en esta zona. Los senderos de verano salen en marrón discontinuo; las líneas de invierno suelen ser distintas.','Encara no hi ha travesses d\'esquí a OpenStreetMap en aquesta zona. Els senders d\'estiu surten en marró discontinu; les línies d\'hivern solen ser diferents.','この地域のスキーツアーはまだOpenStreetMapに登録されていません。夏道は茶色の破線で表示。冬のラインは夏道と異なることが多いです。'],
+'Loading winter beta…':['Cargando beta invernal…','Carregant beta d\'hivern…','冬季ベータを読み込み中…'],"Couldn't load OpenStreetMap data — try again in a minute.":['No se pudieron cargar los datos de OpenStreetMap — prueba en un minuto.','No s\'han pogut carregar les dades d\'OpenStreetMap — torna-ho a provar d\'aquí a un minut.','OpenStreetMapのデータを読み込めませんでした — 少し後で再試行してください。'],
 'Now':['Ahora','Ara','現在'],'Tmrw':['Mañana','Demà','明日'],
 'Conditions':['Condiciones','Condicions','状況'],'Route':['Ruta','Ruta','ルート'],'Trip':['Salida','Sortida','山行'],'Pro':['Pro','Pro','詳細'],
 '3D / 2D':['3D / 2D','3D / 2D','3D / 2D'],'Layers':['Capas','Capes','レイヤー'],'Draw route':['Dibujar ruta','Dibuixar ruta','ルートを描く'],'My location':['Mi ubicación','La meva ubicació','現在地'],'Reset view':['Restablecer vista','Restablir vista','表示をリセット'],
@@ -592,6 +610,8 @@ try{map=new maplibregl.Map({
       photo:ras('https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg',18,GSIA),
       otm:ras('https://tile.opentopomap.org/{z}/{x}/{y}.png',17,'© OpenTopoMap (CC-BY-SA) © OpenStreetMap'),
       esri:ras('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',18,'© Esri'),
+      winter:ras('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png',18,GSIA),
+      beta:{type:'geojson',data:{type:'FeatureCollection',features:[]},attribution:'Beta © OpenStreetMap contributors'},
       dem:{type:'raster-dem',tiles:['dem://{z}/{x}/{y}'],tileSize:256,encoding:'terrarium',maxzoom:DEMZ,attribution:'Elevation: GSI / AWS Terrain Tiles'},
       demh:{type:'raster-dem',tiles:['dem://{z}/{x}/{y}'],tileSize:256,encoding:'terrarium',maxzoom:DEMZ},
       slope:{type:'raster',tiles:['slope://{z}/{x}/{y}?v=0'],tileSize:256,minzoom:10,maxzoom:DEMZ},
@@ -602,8 +622,15 @@ try{map=new maplibregl.Map({
     layers:[
       {id:'bg',type:'background',paint:{'background-color':'#0b1433'}},
       ...['std','photo','otm','esri'].map(b=>({id:'b-'+b,type:'raster',source:b,layout:{visibility:b===S.base?'visible':'none'}})),
+      {id:'b-winter',type:'raster',source:'winter',layout:{visibility:S.base==='winter'?'visible':'none'},paint:{'raster-saturation':-1,'raster-brightness-min':0.42,'raster-contrast':-0.15,'raster-opacity':0.95}},
       {id:'hill',type:'hillshade',source:'demh',layout:{visibility:S.hill?'visible':'none'},paint:{'hillshade-exaggeration':0.35,'hillshade-shadow-color':'#0b1433'}},
       {id:'slope',type:'raster',source:'slope',layout:{visibility:S.slope?'visible':'none'},paint:{'raster-opacity':+S.slopeOp,'raster-resampling':'nearest'}},
+      {id:'beta-path',type:'line',source:'beta',filter:['==',['get','k'],'path'],minzoom:11,layout:{visibility:'none','line-join':'round'},paint:{'line-color':'#7a4b2a','line-width':['interpolate',['linear'],['zoom'],11,1,15,2.2],'line-dasharray':[2,1.5],'line-opacity':0.85}},
+      {id:'beta-hike',type:'line',source:'beta',filter:['==',['get','k'],'hike'],layout:{visibility:'none','line-join':'round'},paint:{'line-color':'#b0227e','line-width':['interpolate',['linear'],['zoom'],10,1.5,15,3.5],'line-opacity':0.55}},
+      {id:'beta-piste',type:'line',source:'beta',filter:['==',['get','k'],'piste'],layout:{visibility:'none','line-join':'round','line-cap':'round'},paint:{'line-color':['match',['get','d'],['novice','easy'],'#2e9e4f',['intermediate'],'#d63b3b',['advanced','expert','freeride','extreme'],'#111','#3a7bd5'],'line-width':['interpolate',['linear'],['zoom'],11,1.5,15,4],'line-opacity':0.85}},
+      {id:'beta-tour',type:'line',source:'beta',filter:['==',['get','k'],'tour'],layout:{visibility:'none','line-join':'round','line-cap':'round'},paint:{'line-color':'#2457d6','line-width':['interpolate',['linear'],['zoom'],10,2,15,5],'line-dasharray':[1.2,0.8]}},
+      {id:'beta-lift',type:'line',source:'beta',filter:['==',['get','k'],'lift'],layout:{visibility:'none'},paint:{'line-color':'#111','line-width':2.2}},
+      {id:'beta-hit',type:'line',source:'beta',filter:['!=',['get','k'],'lift'],layout:{visibility:'none'},paint:{'line-color':'#000','line-opacity':0.01,'line-width':16}},
       {id:'route-casing',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#0b1433','line-width':8}},
       {id:'route',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-width':5,'line-color':['case',['has','s'],['step',['get','s'],'#4fc1c6',25,'#9fe3e6',30,'#f5e04a',35,'#f7941e',40,'#e8452c',45,'#b0227e'],'#4fc1c6']}},
       {id:'verts',type:'circle',source:'verts',paint:{'circle-radius':6,'circle-color':'#fff','circle-stroke-color':'#0b1433','circle-stroke-width':2}},
@@ -646,13 +673,76 @@ let roT=0;if(MAPOK)map.on('mousemove',e=>{const ro=$('readout');if(!S.cursorRead
   ro.textContent=`${fmt(el)} m · ${fmt(sl)}° ${ASP[aspIdx(as)]}${riskyAsp[aspIdx(as)]&&sl>=30&&A.length?' · '+t('risky aspect'):''}`;
   ro.style.display='block';ro.style.left=(e.originalEvent.clientX+14)+'px';ro.style.top=(e.originalEvent.clientY+14)+'px'});
 if(MAPOK)map.getCanvasContainer().addEventListener('mouseleave',()=>{$('readout').style.display='none'});
-map.on('load',()=>{ if(S.is3d) map.setTerrain({source:'dem',exaggeration:+S.exag}); drawLegend(); });
+map.on('load',()=>{ if(S.is3d) map.setTerrain({source:'dem',exaggeration:+S.exag}); drawLegend(); if(S.base==='winter')winterHill(true); if(S.beta)setBeta(true); });
 map.on('error',e=>{ if(e&&e.error&&/slope|dem/.test(String(e.sourceId||''))) status('Elevation tiles failed to load'); });
 
-function setBase(b,init){S.base=b;save();if(!init)['std','photo','otm','esri'].forEach(x=>map.setLayoutProperty('b-'+x,'visibility',x===b?'visible':'none'));document.querySelectorAll('#baseSeg button').forEach(x=>x.classList.toggle('on',x.dataset.b===b))}
+function setBase(b,init){S.base=b;save();if(MAPOK&&map.getLayer('hill'))winterHill(b==='winter');if(!init)['std','photo','otm','esri','winter'].forEach(x=>map.setLayoutProperty('b-'+x,'visibility',x===b?'visible':'none'));document.querySelectorAll('#baseSeg button').forEach(x=>x.classList.toggle('on',x.dataset.b===b))}
 let slopeV=0;function refreshSlope(){slopeV++;const s=map.getSource('slope');if(s&&s.setTiles)s.setTiles([`slope://{z}/{x}/{y}?v=${slopeV}`]);drawLegend()}
 function drawLegend(){const b=slopeBins();$('slopeLegend').innerHTML=b.map(x=>`<span style="background:${x[2]}"></span>`).join('');$('slopeLegendL').innerHTML=b.map(x=>`<span>${x[0]}°</span>`).join('')+'<span>+</span>'}
 function flyZone(){const z=zone();map.flyTo({center:z.view.center,zoom:z.view.zoom,bearing:S.is3d?z.view.bearing:0,pitch:S.is3d?62:0,duration:1600})}
+
+/* ---------- winter beta (OpenStreetMap via Overpass) ---------- */
+const BETA_LAYERS=['beta-path','beta-hike','beta-piste','beta-tour','beta-lift','beta-hit'];
+let BETA={},betaMk=[],betaPrevBase=null;
+function winterHill(on){map.setPaintProperty('hill','hillshade-exaggeration',on?0.65:0.35);map.setPaintProperty('hill','hillshade-shadow-color',on?'#52618a':'#0b1433');map.setPaintProperty('hill','hillshade-highlight-color',on?'#ffffff':'#ffffff');map.setPaintProperty('hill','hillshade-accent-color',on?'#3d4a70':'#000000')}
+const nm=tg=>tg?(LANG==='ja'?(tg.name||tg['name:ja']||tg['name:en']):(tg['name:'+LANG]||tg['name:en']||tg['name:ja-Latn']||tg.name)):'';
+function chain(segs){segs=segs.filter(x=>x&&x.length>1).map(x=>x.slice());if(!segs.length)return [];let line=segs.shift();
+  while(segs.length){const e=line[line.length-1],b=line[0];let best=-1,bd=1e9,mode=0;
+    segs.forEach((g,i)=>{const c=[[hav(e,g[0]),0],[hav(e,g[g.length-1]),1],[hav(b,g[g.length-1]),2],[hav(b,g[0]),3]];c.forEach(([d,m])=>{if(d<bd){bd=d;best=i;mode=m}})});
+    if(bd>300)break;const g=segs.splice(best,1)[0];if(mode===0)line=line.concat(g.slice(1));else if(mode===1)line=line.concat(g.reverse().slice(1));else if(mode===2)line=g.concat(line.slice(1));else line=g.reverse().concat(line.slice(1))}
+  return line}
+async function loadBeta(z){
+  if(BETA[z.id])return BETA[z.id];
+  const [lon,lat]=z.c,bb=[lat-0.13,lon-0.18,lat+0.13,lon+0.18].map(v=>v.toFixed(4)).join(',');
+  const q=`[out:json][timeout:25];(way["piste:type"](${bb});relation["piste:type"](${bb});way["aerialway"~"cable_car|gondola|chair_lift|drag_lift|t-bar|platter|mixed_lift|rope_tow|magic_carpet"](${bb});way["highway"~"^(path|footway)$"](${bb});relation["route"~"^(hiking|ski)$"](${bb});node["natural"~"^(peak|volcano)$"](${bb});node["tourism"~"^(alpine_hut|wilderness_hut)$"](${bb});node["amenity"="shelter"](${bb});node["aerialway"="station"](${bb}););out geom;`;
+  let j=null,err;
+  for(const host of ['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter']){
+    try{const r=await fetch(host,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}});if(!r.ok)throw new Error(r.status);j=await r.json();break}catch(e){err=e}}
+  if(!j)throw err||new Error('Overpass');
+  const F=[],P=[],L=[];const g2c=g=>g.map(p=>[p.lon,p.lat]);
+  for(const e of j.elements){const tg=e.tags||{};
+    if(e.type==='node'){const k=tg.aerialway==='station'?'st':(tg.tourism||tg.amenity==='shelter')?'hut':'peak';P.push({k,name:nm(tg),ele:tg.ele,ll:[e.lon,e.lat],tg});continue}
+    let k=null,d=tg['piste:difficulty']||'';
+    if(tg.aerialway)k='lift';
+    else if(tg['piste:type']){k=/skitour|backcountry|hike|snow_shoe|nordic/.test(tg['piste:type'])&&tg['piste:type']!=='downhill'?'tour':'piste'}
+    else if(tg.route==='ski')k='tour';else if(tg.route==='hiking')k='hike';else if(tg.highway)k='path';
+    if(!k)continue;
+    let coords;if(e.type==='way'&&e.geometry)coords=g2c(e.geometry);else if(e.type==='relation'&&e.members)coords=chain(e.members.filter(m=>m.type==='way'&&m.geometry).map(m=>g2c(m.geometry)));
+    if(!coords||coords.length<2)continue;
+    const id=e.type[0]+e.id,name=nm(tg);F.push({type:'Feature',properties:{k,d,id,name:name||''},geometry:{type:'LineString',coordinates:coords}});
+    if((k==='tour'||k==='hike'||(k==='path'&&name))&&coords.length>1){let len=0;for(let i=1;i<coords.length;i++)len+=hav(coords[i-1],coords[i]);if(len>300)L.push({id,k,name:name||(k==='tour'?t('Unnamed ski tour'):t('Trail')),len,coords,d,ptype:tg['piste:type']||''})}
+  }
+  const seen=new Set();const list=L.sort((a,b)=>(a.k==='tour'?0:1)-(b.k==='tour'?0:1)||b.len-a.len).filter(x=>{const key=x.k+x.name;if(seen.has(key)&&x.k!=='tour')return false;seen.add(key);return true}).slice(0,25);
+  return BETA[z.id]={fc:{type:'FeatureCollection',features:F},pois:P,list,byId:Object.fromEntries(F.map(f=>[f.properties.id,f]))};
+}
+function drawBetaPois(b){betaMk.forEach(m=>m.remove());betaMk=[];if(!MAPOK||!b)return;
+  const peaks=b.pois.filter(p=>p.k==='peak'&&p.name).sort((a,c)=>(+c.ele||0)-(+a.ele||0)).slice(0,30);
+  [...peaks,...b.pois.filter(p=>p.k!=='peak')].forEach(p=>{const el=document.createElement('div');el.className='bpoi '+p.k;
+    el.innerHTML=`<i>${p.k==='peak'?'▲':p.k==='hut'?'⌂':'◆'}</i><span>${esc(p.name||'')}${p.ele&&p.k==='peak'?' '+esc(Math.round(+p.ele))+'m':''}</span>`;
+    const kind=p.k==='peak'?t('Peak'):p.k==='hut'?(p.tg.amenity==='shelter'?t('Shelter'):t('Hut')):t('Lift station');
+    const pop=new maplibregl.Popup({offset:10}).setHTML(`<b>${esc(p.name||kind)}</b><br>${esc(kind)}${p.ele?' · '+esc(p.ele)+' m':''}${p.tg&&p.tg.capacity?'<br>'+esc(t('Capacity'))+': '+esc(p.tg.capacity):''}<br><span class="muted">OpenStreetMap</span>`);
+    betaMk.push(new maplibregl.Marker({element:el,anchor:'left'}).setLngLat(p.ll).setPopup(pop).addTo(map))})}
+function renderBetaList(b,msg){const el=$('betaList');if(msg){el.innerHTML=`<span class="small muted">${esc(msg)}</span>`;return}if(!b){el.innerHTML='';return}
+  const tours=b.list.filter(x=>x.k==='tour').length;
+  el.innerHTML=(b.list.length?b.list.map((x,i)=>`<div class="ritem"><span><b style="color:${x.k==='tour'?'#7fa2ff':x.k==='hike'?'#e48ad2':'#c9a27f'}">${x.k==='tour'?'⛷':'🥾'}</b> ${esc(x.name)}<br><small class="muted">${x.k==='tour'?esc(t('Ski tour')):esc(t('Trail (summer line)'))} · ${fmt(x.len/1000,1)} km</small></span><button class="btn" data-bl="${i}">${esc(t('Analyze'))}</button></div>`).join(''):'')
+   +(tours?'':`<span class="small muted">${esc(t('No ski-touring lines mapped in OpenStreetMap here yet. Summer trails are shown as dashed brown lines; winter lines often differ.'))}</span>`);
+  el.querySelectorAll('[data-bl]').forEach(bt=>bt.onclick=()=>{const x=b.list[+bt.dataset.bl];analyze(x.coords,x.name)})}
+let betaOn=false;
+async function setBeta(on){betaOn=on;S.beta=on;save();$('oBeta').checked=on;$('bwinter').classList.toggle('on',on);$('betaBtn').textContent=t(on?'Hide from map':'Show on map');
+  if(on){if(S.base!=='winter'){betaPrevBase=S.base;setBase('winter')}}else if(S.base==='winter'&&betaPrevBase){setBase(betaPrevBase)}
+  if(!MAPOK)return;BETA_LAYERS.forEach(l=>map.setLayoutProperty(l,'visibility',on?'visible':'none'));
+  if(!on){betaMk.forEach(m=>m.remove());betaMk=[];return}
+  if(!S.hill){S.hill=true;$('oHill').checked=true;map.setLayoutProperty('hill','visibility','visible')}
+  await refreshBeta()}
+async function refreshBeta(){if(!betaOn&&!$('p-route').classList.contains('on'))return;const z=zone();renderBetaList(null,t('Loading winter beta…'));
+  try{const b=await loadBeta(z);if(zone().id!==z.id)return;if(MAPOK)map.getSource('beta').setData(betaOn?b.fc:{type:'FeatureCollection',features:[]});if(betaOn)drawBetaPois(b);renderBetaList(b)}
+  catch(e){renderBetaList(null,t("Couldn't load OpenStreetMap data — try again in a minute."))}}
+if(MAPOK){map.on('click','beta-hit',e=>{if(drawing||!e.features.length)return;const f=e.features[0],b=BETA[zone().id],full=b&&b.byId[f.properties.id];if(!full)return;
+  const k=f.properties.k,label=k==='tour'?t('Ski tour'):k==='piste'?t('Ski run'):k==='hike'?t('Hiking route'):t('Trail (summer line)');
+  const box=document.createElement('div');box.innerHTML=`<b>${esc(f.properties.name||label)}</b><br>${esc(label)}${f.properties.d?' · '+esc(f.properties.d):''}<br><button class="btn pri" style="margin-top:6px;min-height:36px">${esc(t('Analyze this line'))}</button>`;
+  box.querySelector('button').onclick=()=>{pp.remove();analyze(full.geometry.coordinates,f.properties.name||label)};
+  const pp=new maplibregl.Popup({offset:6}).setLngLat(e.lngLat).setDOMContent(box).addTo(map)});
+  map.on('mouseenter','beta-hit',()=>{if(!drawing)map.getCanvas().style.cursor='pointer'});map.on('mouseleave','beta-hit',()=>{map.getCanvas().style.cursor=''})}
 
 /* ---------- weather (Open-Meteo) ---------- */
 let WX=null,JMA=null,AMD=null,AMDT=null,lastLoad=0,DBG={};
@@ -982,9 +1072,9 @@ $('useCenter').onclick=async()=>{const c=map.getCenter();const t=tileOf(c.lng,c.
 
 /* ---------- chrome / tabs / sheet ---------- */
 function renderZones(){$('zone').innerHTML=ZONES.map(z=>`<option value="${z.id}" ${z.id===S.zone?'selected':''}>${esc(z.name)}</option>`).join('')}
-$('zone').onchange=e=>{S.zone=e.target.value;S.override=[0,0,0];save();renderPro();flyZone();loadAll()};
+$('zone').onchange=e=>{S.zone=e.target.value;S.override=[0,0,0];save();renderPro();flyZone();loadAll();refreshBeta()};
 document.querySelectorAll('#dayseg button').forEach(b=>{b.classList.toggle('on',+b.dataset.d===S.day);b.onclick=()=>{S.day=+b.dataset.d;save();document.querySelectorAll('#dayseg button').forEach(x=>x.classList.toggle('on',x===b));computeAll();renderCond();if(R)analyze(R.coords,R.name,true);updatePlan()}});
-function setTab(t){document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+t));if(t==='cond')drawChart();if(t==='route')drawProfile()}
+function setTab(t){if(t==='route'&&!$('betaList').innerHTML)setTimeout(refreshBeta,0);document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+t));if(t==='cond')drawChart();if(t==='route')drawProfile()}
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{setTab(b.dataset.t);if($('sheet').classList.contains('min'))setSheet('mid')});
 function setSheet(s){const el=$('sheet');el.classList.remove('min','max');if(s!=='mid')el.classList.add(s)}
 $('grab').onclick=()=>{const el=$('sheet');if(DESK()){setSheet(el.classList.contains('min')?'mid':'min');return}setSheet(el.classList.contains('min')?'mid':el.classList.contains('max')?'min':'max')};
@@ -999,6 +1089,7 @@ ov('oSlope','slope',()=>map.setLayoutProperty('slope','visibility',S.slope?'visi
 ov('oRisky','risky',refreshSlope);
 ov('oHill','hill',()=>map.setLayoutProperty('hill','visibility',S.hill?'visible':'none'));
 ov('oAmedas','amedas',drawAmedas);
+$('oBeta').onchange=e=>setBeta(e.target.checked);$('bwinter').onclick=()=>setBeta(!betaOn);$('betaBtn').onclick=()=>setBeta(!betaOn);
 let me=null;$('bloc').onclick=()=>{if(!navigator.geolocation){toast('Location not available');return}navigator.geolocation.getCurrentPosition(p=>{const c=[p.coords.longitude,p.coords.latitude];
   if(!me){const el=document.createElement('div');el.style.cssText='width:18px;height:18px;border-radius:50%;background:#4fc1c6;border:3px solid #fff;box-shadow:0 0 0 6px #4fc1c655';me=new maplibregl.Marker({element:el})}me.setLngLat(c).addTo(map);map.flyTo({center:c,zoom:14})},()=>toast('Location permission denied'),{enableHighAccuracy:true,timeout:10000})};
 
@@ -1007,7 +1098,7 @@ const tp=ls.get('nadare.tp',null);if(tp)TP.forEach(i=>{if(tp[i]!=null)$(i).value
 function setLang(l){S.lang=l;save();LANG=l;ASP=ASPL[l];document.documentElement.lang=l;$('lang').value=l;$('lang2').value=l;
   trBusy=true;try{trTree(document.body)}finally{trBusy=false}
   renderPro();renderFlags();renderCheck();renderSaved();updatePlan();if($('raw').style.display!=='none')$('rawBtn').textContent=t('Hide');
-  if(WX){computeAll();renderCond()}if(R)analyze(R.coords,R.name,true);if(drawing)setVerts()}
+  if(WX){computeAll();renderCond()}if(R)analyze(R.coords,R.name,true);if(drawing)setVerts();BETA={};$('betaBtn').textContent=t(betaOn?'Hide from map':'Show on map');if(betaOn||$('betaList').innerHTML)refreshBeta()}
 $('lang').value=LANG;$('lang2').value=LANG;$('lang').onchange=e=>setLang(e.target.value);$('lang2').onchange=e=>setLang(e.target.value);
 trTree(document.body);trObs.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['title','aria-label','placeholder']});
 renderZones();renderPro();renderFlags();renderCheck();renderSaved();updatePlan();
