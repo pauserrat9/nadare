@@ -435,7 +435,8 @@ async function preload(bbox){const [w,s,e,n]=bbox;const x0=Math.floor(lon2x(w,DE
 const z0=zone();
 const ras=(tiles,max,attr,ext)=>Object.assign({type:'raster',tiles:[tiles],tileSize:256,maxzoom:max,attribution:attr},ext||{});
 const GSIA='<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank">国土地理院</a>';
-const map=new maplibregl.Map({
+let MAPOK=true,map;const NOOP=new Proxy(function(){},{get:(t,k)=>k==='then'?undefined:NOOP,apply:()=>NOOP});
+try{map=new maplibregl.Map({
   container:'map',maxPitch:80,pitch:S.is3d?62:0,attributionControl:{compact:true},
   center:z0.view.center,zoom:z0.view.zoom,bearing:S.is3d?z0.view.bearing:0,
   style:{version:8,
@@ -463,6 +464,7 @@ const map=new maplibregl.Map({
     ]
   }
 });
+}catch(err){MAPOK=false;map=NOOP;setTimeout(()=>status('3D map needs WebGL — this browser has it turned off. Data panels still work.'),3000)}
 map.addControl(new maplibregl.ScaleControl({unit:'metric'}),'bottom-left');
 map.on('load',()=>{ if(S.is3d) map.setTerrain({source:'dem',exaggeration:+S.exag}); drawLegend(); });
 map.on('error',e=>{ if(e&&e.error&&/slope|dem/.test(String(e.sourceId||''))) status('Elevation tiles failed to load'); });
@@ -506,7 +508,7 @@ async function loadAmedas(){
 }
 const DIR16=['calm','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW','N'];
 let amk=[];
-function drawAmedas(){amk.forEach(m=>m.remove());amk=[];if(!S.amedas||!AMD)return;
+function drawAmedas(){amk.forEach(m=>m.remove());amk=[];if(!MAPOK||!S.amedas||!AMD)return;
   AMD.st.filter(s=>s.snow!=null||s.temp!=null).forEach(s=>{
     const el=document.createElement('div');el.className='amk';
     el.innerHTML=s.snow!=null?`${fmt(s.snow)} cm<small>${s.s24!=null?'+'+fmt(s.s24)+' /24h':fmt(s.temp,1)+'°'}</small>`:`${fmt(s.temp,1)}°`;
@@ -587,7 +589,7 @@ function renderCond(){
 }
 function nearestAmedas(c){if(!AMD)return null;let b=null,bd=1e9;AMD.st.forEach(s=>{if(s.snow==null)return;const d=hav(c,[s.lon,s.lat]);if(d<bd){bd=d;b=s}});return bd<30000?b:null}
 let zmk=[];
-function drawZoneMarkers(){zmk.forEach(m=>m.remove());zmk=[];if(!A.length)return;const z=zone();const top=Math.max(...A.map(a=>a.lvl));
+function drawZoneMarkers(){zmk.forEach(m=>m.remove());zmk=[];if(!MAPOK||!A.length)return;const z=zone();const top=Math.max(...A.map(a=>a.lvl));
   const el=document.createElement('div');el.className='zmk';el.style.background=DCOL[top];el.style.color=top>=4?'#fff':'#111';el.textContent=top;el.title=DNAME[top];
   el.onclick=()=>{setTab('cond');setSheet('mid')};zmk.push(new maplibregl.Marker({element:el}).setLngLat(z.c).addTo(map))}
 
@@ -812,7 +814,7 @@ renderZones();renderPro();renderFlags();renderCheck();renderSaved();updatePlan()
 loadAll();
 setInterval(()=>{if(document.visibilityState==='visible'&&Date.now()-lastLoad>20*60e3)loadAll()},60e3);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-lastLoad>20*60e3)loadAll()});
-window.__nadare={analyze,get R(){return R},get A(){return A}};
+window.__nadare={get MAPOK(){return MAPOK},get WX(){return WX},get JMA(){return JMA},get AMD(){return AMD},analyze,get R(){return R},get A(){return A}};
 }
 </script>
 </body>
