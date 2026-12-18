@@ -618,7 +618,8 @@ function renderRaw(){if($('raw').style.display==='none'||!WX)return;const bi=+S.
 /* ---------- loading ---------- */
 async function loadAll(){
   status('Loading live data…');
-  const res=await Promise.allSettled([loadWeather(),loadJMA(),loadAmedas()]);
+  const pw=loadWeather();pw.then(()=>{try{computeAll();renderCond();status('Loading snow stations…')}catch(e){}}).catch(()=>{});
+  const res=await Promise.allSettled([pw,loadJMA(),loadAmedas()]);
   DBG={weather:res[0].status==='fulfilled'?'OK':'FAIL '+res[0].reason,jma:JMA?(JMA.fresh?'OK':'stale '+JMA.time):'FAIL',amedas:AMD?('OK '+AMD.st.length+' stations'):'FAIL',time:new Date().toLocaleTimeString()};
   if(res[0].status==='rejected'){status('Weather forecast unavailable — check connection');$('dVerdict').textContent='Couldn\'t load the forecast';}
   else status('');
