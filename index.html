@@ -72,6 +72,7 @@ select.pill{appearance:none;-webkit-appearance:none;padding-right:26px;backgroun
   </div>
   <div class="fgroup glass">
     <button class="fab" id="bdraw" title="Draw route" aria-label="Draw route"><svg viewBox="0 0 24 24"><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/><path d="M6.5 17.5c3-3 2-6 5.5-7s4-3 5.5-4"/></svg></button>
+    <button class="fab" id="brisk" title="Avalanche risk view" aria-label="Avalanche risk view"><svg viewBox="0 0 24 24"><path d="M12 3.5 2.8 19.5h18.4Z"/><path d="M12 10v4.5"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg></button>
     <button class="fab" id="bwinter" title="Winter beta view" aria-label="Winter beta view"><svg viewBox="0 0 24 24"><path d="M12 2.5v19M4 7l16 10M4 17 20 7"/><path d="m9.5 4 2.5 2 2.5-2M9.5 20l2.5-2 2.5 2"/></svg></button>
   </div>
   <div class="fgroup glass">
@@ -105,6 +106,8 @@ input[type=range]{width:100%;accent-color:var(--acc)}
   </div>
   <h3 style="margin-top:12px">Overlays</h3>
   <div class="row"><label for="oSlope">Slope angle shading</label><input type="checkbox" id="oSlope" checked></div>
+  <div class="row"><label for="oRisk">Avalanche risk view</label><input type="checkbox" id="oRisk"></div>
+  <div class="row"><label for="oTraps">Terrain traps</label><input type="checkbox" id="oTraps"></div>
   <div class="row"><label for="oAspect">Slope aspect</label><input type="checkbox" id="oAspect"></div>
   <div id="aspLegend" style="display:none;align-items:center;gap:10px;margin:2px 0 6px"></div>
   <div class="row"><label for="oRisky">Only today's risky aspects</label><input type="checkbox" id="oRisky"></div>
@@ -508,6 +511,27 @@ table.raw th{position:sticky;top:0;background:var(--bg2)}
   <div id="planBody"></div>
   <div class="mbtns"><button class="btn" id="pCopy">Copy plan</button><button class="btn" id="pShare">Share route</button><button class="btn" id="pPrint">Print / PDF</button></div>
 </div>
+<style>
+#riskLeg{position:fixed;z-index:6;left:10px;right:70px;bottom:calc(136px + var(--safe-b) + 10px);border-radius:18px;padding:10px 12px;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity 160ms ease,transform 160ms ease,visibility 0s 160ms}
+#riskLeg.open{opacity:1;visibility:visible;transform:none;transition:opacity 240ms var(--ease-out),transform 240ms var(--ease-out)}
+#riskLeg h4{margin:0 0 6px;font-size:13px;font-weight:700;display:flex;align-items:center;gap:8px}
+#riskLeg h4 span{flex:1}
+.rbar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+.rbar div{height:8px;border-radius:4px}
+.rlab{display:flex;justify-content:space-between;font-size:10.5px;color:var(--mute);margin-top:3px}
+.tlg{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--mute);margin-top:7px;align-items:center}
+.tlg i{display:inline-block;width:14px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.why{display:grid;gap:5px;margin-top:6px;font-size:13px;min-width:220px;max-width:260px}
+.why div{display:flex;gap:8px;align-items:flex-start}.why b{font-weight:650}
+.rbadge{display:inline-block;border-radius:8px;padding:2px 8px;font-weight:800;font-size:12px;color:#111}
+@media(min-width:900px){#riskLeg{left:424px;right:auto;bottom:24px;width:340px}}
+</style>
+<div id="riskLeg" class="glass" role="region" aria-label="Avalanche risk legend">
+  <h4><span id="rlTitle">Avalanche risk today</span><small class="muted" id="rlDay"></small></h4>
+  <div class="rbar"><div style="background:#34c759"></div><div style="background:#ffd60a"></div><div style="background:#ff9f0a"></div><div style="background:#ff3b30"></div><div style="background:#bf5af2"></div></div>
+  <div class="rlab"><span>Low</span><span>Extreme</span></div>
+  <div class="tlg"><span><i style="background:repeating-linear-gradient(135deg,#5e5ce6 0 3px,transparent 3px 6px);border:1px solid #5e5ce6"></i>Gully / creek</span><span><i style="background:repeating-linear-gradient(45deg,#ff375f 0 3px,transparent 3px 6px);border:1px solid #ff375f"></i>Below cliffs</span><span>Tap a slope for details</span></div>
+</div>
 <div id="toast"></div>
 <div id="readout"></div>
 <div id="hint"><span>Drag to move · Scroll or pinch to zoom · Right-drag or Ctrl + drag to rotate and tilt · Double-click to zoom in</span><br><span id="hintDraw"></span><button id="hintX" style="border:0;background:none;color:var(--acc);padding:0;font-size:12px">Hide tips</button></div>
@@ -720,11 +744,23 @@ const DADV=['',
  'Avoid all avalanche terrain.'];
 
 /* ---------- settings ---------- */
-const DEF={pbSpeed:1,aspect:false,aspOp:0.55,aspMin:15,beta:false,lang:null,wheel:'auto',cursorRead:true,hint:true,zone:'asahi',day:0,base:'std',slope:true,risky:false,hill:true,amedas:true,is3d:true,model:'best_match',slopeOp:0.6,slopeMin:27,exag:1.3,demSrc:'auto',grp:'small',spacing:false,override:[0,0,0],probAsp:[],chartBand:0};
+const DEF={riskOn:false,traps:false,pbSpeed:1,aspect:false,aspOp:0.55,aspMin:15,beta:false,lang:null,wheel:'auto',cursorRead:true,hint:true,zone:'asahi',day:0,base:'std',slope:true,risky:false,hill:true,amedas:true,is3d:true,model:'best_match',slopeOp:0.6,slopeMin:27,exag:1.3,demSrc:'auto',grp:'small',spacing:false,override:[0,0,0],probAsp:[],chartBand:0};
 const S=Object.assign({},DEF,ls.get('nadare.s',{}));
 const save=()=>ls.set('nadare.s',S);
 /* ---------- i18n: English key → [Español, Català, 日本語] ---------- */
 const DICT={
+'Avalanche risk view':['Vista de riesgo de aludes','Vista de risc d\'allaus','雪崩リスク表示'],'Terrain traps':['Trampas del terreno','Trampes del terreny','地形の罠'],'Avalanche risk today':['Riesgo de aludes hoy','Risc d\'allaus avui','今日の雪崩リスク'],
+'Extreme':['Extremo','Extrem','極めて高い'],'Gully / creek':['Canal / torrente','Canal / torrent','沢・ルンゼ'],'Below cliffs':['Bajo cortados','Sota cingles','崖の下'],'Tap a slope for details':['Toca una ladera para ver detalles','Toca un vessant per veure detalls','斜面をタップで詳細'],
+'No avalanche terrain':['Sin terreno de aludes','Sense terreny d\'allaus','雪崩地形なし'],
+'Avalanche risk view: tap a slope for details':['Vista de riesgo: toca una ladera para ver detalles','Vista de risc: toca un vessant per veure detalls','リスク表示: 斜面をタップで詳細'],
+'Very steep: frequent sluffs, cliffs likely':['Muy empinado: purgas frecuentes, posibles cortados','Molt dret: purgues freqüents, possibles cingles','非常に急: 表層流が頻発、崖の可能性'],'Prime avalanche angle (35–45°)':['Ángulo típico de aludes (35–45°)','Angle típic d\'allaus (35–45°)','最も雪崩が起きやすい斜度 (35–45°)'],
+'Steep enough to avalanche (≥ 30°)':['Suficientemente empinado para un alud (≥ 30°)','Prou dret per a una allau (≥ 30°)','雪崩が起こりうる斜度 (30°以上)'],'Close to avalanche angle (25–30°)':['Cerca del ángulo de aludes (25–30°)','A prop de l\'angle d\'allaus (25–30°)','雪崩斜度に近い (25–30°)'],
+'Runout zone: steep slopes above can release onto you':['Zona de llegada: las laderas empinadas de encima pueden caerte encima','Zona d\'arribada: els vessants drets de sobre et poden caure a sobre','到達域: 上の急斜面からの雪崩が届く'],
+'Below cliffs: a slide would push you over or into rocks':['Bajo cortados: un alud te empujaría contra las rocas o al vacío','Sota cingles: una allau t\'empenyeria contra les roques o al buit','崖の下: 雪崩で岩や崖に押し流される'],
+'Terrain trap: gully or creek bed — debris piles up deep here':['Trampa del terreno: canal o torrente — la nieve se acumula muy profunda aquí','Trampa del terreny: canal o torrent — la neu s\'acumula molt profunda aquí','地形の罠: 沢筋 — デブリが深く堆積'],
+'Low-angle with nothing steep above':['Poco inclinado y sin nada empinado encima','Poc inclinat i sense res de dret a sobre','緩斜面、上部にも急斜面なし'],'Estimated from terrain + forecast. Verify on the ground.':['Estimado con terreno + previsión. Compruébalo sobre el terreno.','Estimat amb terreny + previsió. Comprova-ho sobre el terreny.','地形と予報からの推定。現地で必ず確認を。'],
+'Terrain traps (gullies / creek beds) at km {k} — even a small slide can bury deeply there':['Trampas del terreno (canales / torrentes) en el km {k} — incluso un alud pequeño puede enterrar profundo','Trampes del terreny (canals / torrents) al km {k} — fins i tot una allau petita pot enterrar profund','地形の罠（沢筋）km {k} — 小さな雪崩でも深く埋まる'],
+'Terrain traps at km {k}: cross one at a time, quickly, and never regroup in the bottom of a gully.':['Trampas del terreno en el km {k}: crúzalas de uno en uno, rápido, y nunca reagrupes en el fondo de una canal.','Trampes del terreny al km {k}: creua-les d\'un en un, ràpid, i no et reagrupis mai al fons d\'una canal.','km {k} の地形の罠: 一人ずつ素早く通過し、沢底で集合しない。'],
 'Drag to move · Scroll or pinch to zoom · Right-drag or Ctrl + drag to rotate and tilt · Double-click to zoom in':['Arrastra para mover · Rueda o pellizco para zoom · Clic derecho o Ctrl + arrastrar para girar e inclinar · Doble clic para acercar','Arrossega per moure · Roda o pessic per fer zoom · Clic dret o Ctrl + arrossegar per girar i inclinar · Doble clic per apropar','ドラッグで移動 · スクロール／ピンチでズーム · 右ドラッグまたはCtrl＋ドラッグで回転・傾き · ダブルクリックで拡大'],
 'Add waypoint':['Añadir punto','Afegir punt','ポイント追加'],'Add waypoint here':['Añadir punto aquí','Afegir punt aquí','ここにポイント追加'],
 'Ahead: {s}° {a} slope{p}, {l} danger. Check for cracking, whumpfing and fresh drifts before committing; one at a time.':['Delante: ladera de {s}° {a}{p}, peligro {l}. Busca grietas, whumpfs y acumulaciones recientes antes de entrar; de uno en uno.','Davant: vessant de {s}° {a}{p}, perill {l}. Busca esquerdes, whumpfs i acumulacions recents abans d\'entrar; d\'un en un.','この先: {s}° {a} 斜面{p}、危険度「{l}」。入る前にクラック・ワッフ音・新しい吹き溜まりを確認。一人ずつ。'],
@@ -966,6 +1002,49 @@ maplibregl.addProtocol('aspect',async(params)=>{
   for(let j=0;j<256;j++)for(let i=0;i<256;i++){const [sl,a]=slopeAspect(tl.e,i,j,cs);if(sl<Math.max(3,mn))continue;const c=cols[aspIdx(a)],k=(j*256+i)*4;d[k]=c[0];d[k+1]=c[1];d[k+2]=c[2];d[k+3]=220}
   return {data:await toPNG(im)};
 });
+/* ---------- terrain analysis (risk + traps) on padded DEM tiles ---------- */
+const ANA=new Map();
+async function paddedDEM(z,x,y,P){const n=2**z,W=256+2*P,out=new Float32Array(W*W),T={};
+  await Promise.all([-1,0,1].flatMap(dy=>[-1,0,1].map(async dx=>{const ty=y+dy;if(ty<0||ty>=n)return;try{T[dx+','+dy]=(await getDEM(z,(x+dx+n)%n,ty)).e}catch(e){}})));
+  const c=T['0,0'];for(let j=0;j<W;j++)for(let i=0;i<W;i++){let gx=i-P,gy=j-P,dx=gx<0?-1:gx>255?1:0,dy=gy<0?-1:gy>255?1:0;let e=T[dx+','+dy];let lx=gx-dx*256,ly=gy-dy*256;
+    if(!e){e=c;lx=Math.min(255,Math.max(0,gx));ly=Math.min(255,Math.max(0,gy))}out[j*W+i]=e[ly*256+lx]}return {d:out,W}}
+function maxFilt(a,W,r){/* O(1)-per-pixel sliding max (monotonic deque), separable */
+  const tmp=new Float32Array(a.length),o=new Float32Array(a.length),dq=new Int32Array(W+2*r+2);
+  const pass=(src,dst,get,set)=>{for(let l=0;l<W;l++){let h=0,tl=0;for(let i=0;i<W+r;i++){if(i<W){const v=get(src,l,i);while(tl>h&&get(src,l,dq[tl-1])<=v)tl--;dq[tl++]=i}
+      const c=i-r;if(c>=0){while(dq[h]<c-r)h++;set(dst,l,c,get(src,l,dq[h]))}}}};
+  pass(a,tmp,(s_,l,i)=>s_[l*W+i],(d_,l,i,v)=>{d_[l*W+i]=v});pass(tmp,o,(s_,l,i)=>s_[i*W+l],(d_,l,i,v)=>{d_[i*W+l]=v});return o}
+function boxBlur(a,W,r){const tmp=new Float32Array(a.length),o=new Float32Array(a.length);
+  for(let j=0;j<W;j++){let s=0,n=0;for(let i=-r;i<W+r;i++){const ia=i+r,ir=i-r-1;if(ia<W){s+=a[j*W+Math.min(W-1,Math.max(0,ia))];n++}if(ir>=0){s-=a[j*W+ir];n--}if(i>=0&&i<W)tmp[j*W+i]=s/n}}
+  for(let i=0;i<W;i++){let s=0,n=0;for(let j=-r;j<W+r;j++){const ja=j+r,jr=j-r-1;if(ja<W){s+=tmp[Math.min(W-1,Math.max(0,ja))*W+i];n++}if(jr>=0){s-=tmp[jr*W+i];n--}if(j>=0&&j<W)o[j*W+i]=s/n}}return o}
+async function analyseTile(z,x,y){const key=`${S.demSrc}/${z}/${x}/${y}`;if(ANA.has(key))return ANA.get(key);
+  const pr=(async()=>{const cs=cellM(z,y2lat(y+.5,z)),R=Math.max(2,Math.round(160/cs)),Rc=Math.max(2,Math.round(110/cs)),K=Math.max(1,Math.round(30/cs)),B=Math.max(1,Math.round(12/cs)),P=R+K+B+2;
+    const {d,W}=await paddedDEM(z,x,y,P);const N=W*W,sl=new Float32Array(N),as=new Float32Array(N),st=new Float32Array(N),sc=new Float32Array(N),cl=new Float32Array(N);
+    for(let j=1;j<W-1;j++)for(let i=1;i<W-1;i++){const g=(a,b)=>d[b*W+a];
+      const dzdx=((g(i+1,j-1)+2*g(i+1,j)+g(i+1,j+1))-(g(i-1,j-1)+2*g(i-1,j)+g(i-1,j+1)))/(8*cs),dzdy=((g(i-1,j-1)+2*g(i,j-1)+g(i+1,j-1))-(g(i-1,j+1)+2*g(i,j+1)+g(i+1,j+1)))/(8*cs);
+      const k=j*W+i,S_=Math.atan(Math.hypot(dzdx,dzdy))/D2R;let A_=Math.atan2(-dzdx,-dzdy)/D2R;if(A_<0)A_+=360;sl[k]=S_;as[k]=A_;
+      st[k]=S_>=30?d[k]:-1e9;sc[k]=S_<30?0:S_<35?2:S_<45?3:2;cl[k]=S_>=45?d[k]:-1e9}
+    const E30=maxFilt(st,W,R),M=maxFilt(sc,W,R),Ec=maxFilt(cl,W,Rc),sm=boxBlur(d,W,B);
+    const O=256*256,o={sl:new Float32Array(O),as:new Float32Array(O),el:new Float32Array(O),up:new Float32Array(O),upS:new Float32Array(O),cliff:new Uint8Array(O),gully:new Uint8Array(O),cs};
+    for(let j=0;j<256;j++)for(let i=0;i<256;i++){const k=(j+P)*W+(i+P),q=j*256+i,e=d[k];o.sl[q]=sl[k];o.as[q]=as[k];o.el[q]=e;
+      o.up[q]=E30[k]>e+15?1:0;o.upS[q]=o.up[q]?M[k]:0;o.cliff[q]=Ec[k]>e+25&&sl[k]<45?1:0;
+      const lap=(sm[k-K]+sm[k+K]+sm[k-K*W]+sm[k+K*W])/4-sm[k],h=K*cs;o.gully[q]=(lap>0.09*h&&sl[k]>=12)||(lap>0.05*h&&sl[k]<12&&o.up[q])?1:0}
+    return o})();
+  ANA.set(key,pr);if(ANA.size>120)ANA.delete(ANA.keys().next().value);pr.catch(()=>ANA.delete(key));return pr}
+function lvlAtElev(e){const z=zone(),b=z.bands,bi=e>=(b[0]+b[1])/2?0:e>=(b[1]+b[2])/2?1:2;return {bi,l:A.length&&A[bi]?A[bi].lvl:2}}
+const RCOL=[null,[52,199,89],[255,214,10],[255,159,10],[255,59,48],[191,90,242]];
+function riskAt(o,q){const s=o.sl[q],e=o.el[q],{bi,l}=lvlAtElev(e),ai=aspIdx(o.as[q]),probA=riskyAsp[ai]&&s>=25,af=probA?1.5:1;
+  const ss=s<25?0:s<30?1:s<35?2:s<45?3:2;let r=ss*l*af,why=[];
+  const run=s<30&&o.up[q]?0.55*o.upS[q]*l*af:0;if(run>r){r=run;why.push('run')}
+  if(o.cliff[q]){r=Math.max(r,l*1.6);why.push('cliff')}
+  if(o.gully[q]&&(ss>0||o.up[q])){r=Math.max(r*1.3,l*1.2);why.push('gully')}
+  const cat=r<=0.01?0:r<3?1:r<6?2:r<10?3:r<15?4:5;return {cat,r,s,e,bi,l,ai,probA,why,ss}}
+maplibregl.addProtocol('risk',async(params)=>{const [z,x,y]=parseT(params.url);const o=await analyseTile(z,x,y),im=cx.createImageData(256,256),d=im.data;
+  for(let q=0;q<65536;q++){const R_=riskAt(o,q);if(!R_.cat)continue;const c=RCOL[R_.cat],k=q*4;d[k]=c[0];d[k+1]=c[1];d[k+2]=c[2];d[k+3]=R_.cat===1?120:205}
+  return {data:await toPNG(im)}});
+maplibregl.addProtocol('traps',async(params)=>{const [z,x,y]=parseT(params.url);const o=await analyseTile(z,x,y),im=cx.createImageData(256,256),d=im.data;
+  for(let j=0;j<256;j++)for(let i=0;i<256;i++){const q=j*256+i,k=q*4;
+    if(o.cliff[q]&&((i+j)%7<3)){d[k]=255;d[k+1]=55;d[k+2]=95;d[k+3]=230}else if(o.gully[q]&&((i-j+256)%7<3)){d[k]=94;d[k+1]=92;d[k+2]=230;d[k+3]=235}}
+  return {data:await toPNG(im)}});
 maplibregl.addProtocol('slope',async(params)=>{
   const [z,x,y]=parseT(params.url);const t=await getDEM(z,x,y);
   const lat=y2lat(y+.5,z),cs=cellM(z,lat),bins=slopeBins().map(b=>[b[0],b[1],hex(b[2])]);
@@ -1011,6 +1090,8 @@ try{map=new maplibregl.Map({
       demh:{type:'raster-dem',tiles:['dem://{z}/{x}/{y}'],tileSize:256,encoding:'terrarium',maxzoom:DEMZ},
       slope:{type:'raster',tiles:['slope://{z}/{x}/{y}?v=0'],tileSize:256,minzoom:10,maxzoom:DEMZ},
       aspect:{type:'raster',tiles:['aspect://{z}/{x}/{y}?v=0'],tileSize:256,minzoom:10,maxzoom:DEMZ},
+      risk:{type:'raster',tiles:['risk://{z}/{x}/{y}?v=0'],tileSize:256,minzoom:11,maxzoom:DEMZ},
+      traps:{type:'raster',tiles:['traps://{z}/{x}/{y}?v=0'],tileSize:256,minzoom:12,maxzoom:DEMZ},
       route:{type:'geojson',data:{type:'FeatureCollection',features:[]}},
       verts:{type:'geojson',data:{type:'FeatureCollection',features:[]}},
       pb:{type:'geojson',data:{type:'FeatureCollection',features:[]}},
@@ -1024,6 +1105,8 @@ try{map=new maplibregl.Map({
       {id:'hill',type:'hillshade',source:'demh',layout:{visibility:S.hill?'visible':'none'},paint:{'hillshade-exaggeration':0.35,'hillshade-shadow-color':'#0b1433'}},
       {id:'aspect',type:'raster',source:'aspect',layout:{visibility:S.aspect?'visible':'none'},paint:{'raster-opacity':+S.aspOp,'raster-resampling':'nearest'}},
       {id:'slope',type:'raster',source:'slope',layout:{visibility:S.slope?'visible':'none'},paint:{'raster-opacity':+S.slopeOp,'raster-resampling':'nearest'}},
+      {id:'risk',type:'raster',source:'risk',layout:{visibility:S.riskOn?'visible':'none'},paint:{'raster-opacity':0.78,'raster-resampling':'linear','raster-fade-duration':200}},
+      {id:'traps',type:'raster',source:'traps',layout:{visibility:S.traps||S.riskOn?'visible':'none'},paint:{'raster-opacity':0.9,'raster-resampling':'nearest'}},
       {id:'beta-path',type:'line',source:'beta',filter:['==',['get','k'],'path'],minzoom:11,layout:{visibility:'none','line-join':'round'},paint:{'line-color':'#7a4b2a','line-width':['interpolate',['linear'],['zoom'],11,1,15,2.2],'line-dasharray':[2,1.5],'line-opacity':0.85}},
       {id:'beta-hike',type:'line',source:'beta',filter:['==',['get','k'],'hike'],layout:{visibility:'none','line-join':'round'},paint:{'line-color':'#b0227e','line-width':['interpolate',['linear'],['zoom'],10,1.5,15,3.5],'line-opacity':0.55}},
       {id:'beta-piste',type:'line',source:'beta',filter:['==',['get','k'],'piste'],layout:{visibility:'none','line-join':'round','line-cap':'round'},paint:{'line-color':['match',['get','d'],['novice','easy'],'#2e9e4f',['intermediate'],'#d63b3b',['advanced','expert','freeride','extreme'],'#111','#3a7bd5'],'line-width':['interpolate',['linear'],['zoom'],11,1.5,15,4],'line-opacity':0.85}},
@@ -1215,7 +1298,7 @@ function assess(bi,T){
   return {lvl,est,ov:!!ov,s,why,hn24,hn72,rain24,wlHrs,wdir,lee,tmax,tmin,tNow,maxW,maxG,fl,vis,jma};
 }
 let A=[];
-function computeAll(){if(!WX)return;const T=refTime();A=WX.map((_,i)=>assess(i,T));
+function computeAll(){if(!WX)return;queueMicrotask(()=>{if(S.riskOn)refreshRisk()});const T=refTime();A=WX.map((_,i)=>assess(i,T));
   const pa=S.probAsp.length?S.probAsp:[...new Set(A.slice(0,2).flatMap(a=>a?a.lee:[]))];
   const nr=new Array(8).fill(false);pa.forEach(i=>nr[i]=true);if(!pa.length&&A.some(a=>a&&(a.hn24>=20||a.rain24>=2)))nr.fill(true);
   const changed=nr.some((v,i)=>v!==riskyAsp[i]);riskyAsp=nr;if(changed&&S.risky)refreshSlope();}
@@ -1364,9 +1447,9 @@ function setTool(tl){edTool=tl;$('sWp').classList.toggle('on',tl==='wp');edStats
 function setMode(m){edMode=m;$('sMode').dataset.m=m;$('sMode').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===m))}
 function startDraw(from){if(PB.open)pbClose();drawing=true;edSnap=betaOn;$('sSnap').classList.toggle('on',edSnap);EDH=[];EDF=[];ED=from?JSON.parse(JSON.stringify(from)):{pts:[],wps:[]};edSel=-1;setTool('add');
   if(!from&&R)setRouteData({type:'FeatureCollection',features:[]});else if(from)setRouteData({type:'FeatureCollection',features:[]});
-  document.body.classList.add('drawing');$('hintDraw').textContent=t('Drawing: click to add · Backspace undo · Enter finish · Esc cancel');$('studio').classList.add('open');$('hint').style.visibility='hidden';$('bdraw').classList.add('on');setSheet('min');if(MAPOK)map.doubleClickZoom.disable();
+  document.body.classList.add('drawing');$('hintDraw').textContent=t('Drawing: click to add · Backspace undo · Enter finish · Esc cancel');$('studio').classList.add('open');$('riskLeg').classList.remove('open');$('hint').style.visibility='hidden';$('bdraw').classList.add('on');setSheet('min');if(MAPOK)map.doubleClickZoom.disable();
   if(!BETA[zone().id])loadBeta(zone()).catch(()=>{});edRender(true);edStats()}
-function endDraw(){drawing=false;closeEdPop();document.body.classList.remove('drawing');$('hintDraw').textContent='';$('studio').classList.remove('open');if(!PB.open)$('hint').style.visibility='';$('bdraw').classList.remove('on');
+function endDraw(){drawing=false;closeEdPop();document.body.classList.remove('drawing');$('hintDraw').textContent='';$('studio').classList.remove('open');setTimeout(riskLegend,0);if(!PB.open)$('hint').style.visibility='';$('bdraw').classList.remove('on');
   vMk.forEach(m=>m.remove());mMk.forEach(m=>m.remove());wMk.forEach(m=>m.remove());vMk=[];mMk=[];wMk=[];if(MAPOK){map.getSource('ed').setData({type:'FeatureCollection',features:[]});map.doubleClickZoom.enable()}}
 map.on('click',e=>{if(!drawing)return;if(edPop){closeEdPop();return}const ll=[e.lngLat.lng,e.lngLat.lat];if(edTool==='wp'){edWpPicker(ll);return}edAdd(ll)});
 $('sMode').querySelectorAll('button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
@@ -1392,6 +1475,7 @@ $('rDraw').onclick=()=>startDraw();
 
 function densify(c,step=25){const out=[c[0]];for(let i=1;i<c.length;i++){const d=hav(c[i-1],c[i]),n=Math.max(1,Math.ceil(d/step));for(let k=1;k<=n;k++)out.push([c[i-1][0]+(c[i][0]-c[i-1][0])*k/n,c[i-1][1]+(c[i][1]-c[i-1][1])*k/n])}return out}
 function smooth(a,k=2){return a.map((_,i)=>{let s=0,n=0;for(let j=i-k;j<=i+k;j++)if(j>=0&&j<a.length&&!isNaN(a[j])){s+=a[j];n++}return n?s/n:NaN})}
+let trapsOn=[];
 async function analyze(coords,name,quiet,meta){
   if(!meta&&R&&R.coords===coords)meta=R.meta;meta=meta||{};
   if(!quiet){setTab('route');setSheet('mid');$('rOut').innerHTML='<div class="card small muted">Reading terrain…</div>'}
@@ -1440,6 +1524,9 @@ async function analyze(coords,name,quiet,meta){
   else if(RR>1||sec.some(s=>s.inProb&&s.lvl>=2)||(ates===3&&keyLvl>=3)){v=1;head='Possible with care — specific hazards on route'}
   else {v=0;head='Looks reasonable — still verify on the ground'}
   if(L){if(steepIdx.length)why.push(t('Steepest terrain {s}° · {d} km on slopes ≥ 30°',{s:fmt(maxS),d:fmt(bdist.slice(2).reduce((a,b)=>a+b,0)/1000,2)}));
+    {const trapKm=[];for(let i=0;i<pts.length;i+=3){const p=pts[i],m=30/111320,mx=m/Math.cos(p[1]*D2R),e0=elevSync(p[0],p[1]);const lap=(elevSync(p[0]+mx,p[1])+elevSync(p[0]-mx,p[1])+elevSync(p[0],p[1]+m)+elevSync(p[0],p[1]-m))/4-e0;
+      if(lap>2.7&&(slope[i]>=12||expo[i]>=30)){const k=fmt(dist[i]/1000,1);if(!trapKm.includes(k))trapKm.push(k)}}
+      trapsOn=trapKm;if(trapKm.length)why.push(t('Terrain traps (gullies / creek beds) at km {k} — even a small slide can bury deeply there',{k:trapKm.slice(0,5).join(', ')}))}
     if(expoPct>=5)why.push(t('{p}% of the route sits below slopes ≥ 30° (up to {s}°) — avalanches can reach you from above',{p:fmt(expoPct),s:fmt(maxExpo)}));
     if(sec.some(s=>s.inProb))why.push(t("Steep sections face today's problem aspects ({a})",{a:probAsp.map(i=>ASP[i]).join(' ')||t('all, wet')}));
     if(munterBlock)why.push(t("At {l} Munter's rule limits slopes to {x}",{l:t(DNAME[keyLvl]),x:keyLvl===3?'< 40°':keyLvl===4?'< 35°':t('no avalanche terrain')}));
@@ -1450,7 +1537,7 @@ async function analyze(coords,name,quiet,meta){
   const band=elev.map(e=>isNaN(e)?2:bandOf(e)),lvlA=band.map(b=>L?L[b].lvl:0),tcum=[0];
   for(let i=1;i<pts.length;i++){const h=(dist[i]-dist[i-1])/1000,dz=(elev[i]-elev[i-1])||0;const upLeg=modesD?modesD[i]!=='d':dz>=-0.5;tcum.push(tcum[i-1]+(upLeg?(h+Math.max(0,dz)/100)/4:h/10+Math.max(0,-dz)/2500))}
   hrs=tcum[tcum.length-1];
-  const wasR=R&&R.coords===coords;R={coords,name,pts,dist,elev,slope,asp,expo,sec,total,up,dn,maxS,ates,RR,keyLvl,v,head,hrs,band,lvlA,tcum,probAsp,allWet:!!allWet,meta,modesD,L,expoPct,bdist};
+  const wasR=R&&R.coords===coords;R={coords,name,pts,dist,elev,slope,asp,expo,sec,total,up,dn,maxS,ates,RR,keyLvl,v,head,hrs,band,lvlA,tcum,probAsp,allWet:!!allWet,traps:trapsOn.slice(),meta,modesD,L,expoPct,bdist};
   drawRoute(!quiet&&!wasR);drawRouteWps();if($('plan').classList.contains('open'))renderPlan();
   $('rOut').innerHTML=`
   <div class="btns" style="margin-bottom:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn pri big" id="rPlan">${esc(t('Game plan'))}</button><button class="btn big" id="rPlay"><svg class="bi" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5Z" fill="currentColor" stroke="none"/></svg>${esc(t('Play route'))}</button></div>
@@ -1549,6 +1636,7 @@ function strategy(){const lv=R.keyLvl,A0=R.L||[],out=[];const pa=R.probAsp.map(i
   if(A0.some(a=>a&&a.wlHrs>=3))out.push(t('Wind slab: avoid fresh pillows and drifts just below ridgelines and in gullies on {a} aspects.',{a:pa||'–'}));
   if(A0.some(a=>a&&(a.hn24>=20||a.hn72>=40)))out.push(t('Storm snow: let it settle. Test small, safe slopes first and give big open slopes a day.'));
   if(A0.some(a=>a&&(a.rain24>=2||a.tmax>1)))out.push(t('Wet snow: aim to be off sun-exposed steep slopes by late morning. Roller balls or sinking to your boots mean it is time to leave.'));
+  if(R.traps&&R.traps.length)out.push(t('Terrain traps at km {k}: cross one at a time, quickly, and never regroup in the bottom of a gully.',{k:R.traps.slice(0,5).join(', ')}));
   if(R.expoPct>=10)out.push(t('{p}% of the route is below steep slopes. Move through those sections quickly and never stop or regroup underneath.',{p:fmt(R.expoPct)}));
   out.push(t('Buried weak layers are invisible to weather data — read the JAN bulletin and dig a quick pit on a representative slope.'));return out}
 function triggers(){const o=[t('Shooting cracks, whumpfing or a recent avalanche on a similar slope → switch to Plan B immediately.'),t('Visibility under ~200 m at a key decision point → do not enter steep terrain you cannot see.'),
@@ -1590,9 +1678,9 @@ function pbAt(d){const i=pbIdx(d),D=R.dist,f=D[i]>D[i-1]?(d-D[i-1])/(D[i]-D[i-1]
 function brgTo(a,b){const y=Math.sin((b[0]-a[0])*D2R)*Math.cos(b[1]*D2R),x=Math.cos(a[1]*D2R)*Math.sin(b[1]*D2R)-Math.sin(a[1]*D2R)*Math.cos(b[1]*D2R)*Math.cos((b[0]-a[0])*D2R);return (Math.atan2(y,x)/D2R+360)%360}
 function hm(h){const m=Math.max(0,Math.round(h*60));return Math.floor(m/60)+'h'+String(m%60).padStart(2,'0')}
 function pbRenderSpeeds(){$('pbSpeed').innerHTML=SPEEDS.map(v=>`<button data-sp="${v}" class="${v===PB.speed?'on':''}">${v}×</button>`).join('');$('pbSpeed').querySelectorAll('button').forEach(b=>b.onclick=()=>{PB.speed=+b.dataset.sp;S.pbSpeed=PB.speed;save();pbRenderSpeeds()})}
-function pbOpen(){if(!R)return;if(drawing)endDraw();PB.open=true;PB.d=0;PB.brg=null;PB.speed=+S.pbSpeed||1;$('hud').classList.add('open');$('pbar').classList.add('open');$('hudName').textContent=R.name;pbRenderSpeeds();
+function pbOpen(){if(!R)return;if(drawing)endDraw();PB.open=true;PB.d=0;PB.brg=null;PB.speed=+S.pbSpeed||1;$('hud').classList.add('open');$('riskLeg').classList.remove('open');$('pbar').classList.add('open');$('hudName').textContent=R.name;pbRenderSpeeds();
   if(!DESK())setSheet('min');$('readout').style.display='none';$('hint').style.visibility='hidden';pbUpdate(true);pbPlay(true)}
-function pbClose(){if(!PB.open)return;pbPlay(false);PB.open=false;$('hud').classList.remove('open');$('pbar').classList.remove('open');$('hint').style.visibility='';if(MAPOK){map.getSource('pb').setData({type:'FeatureCollection',features:[]});map.getSource('hl').setData({type:'FeatureCollection',features:[]})}status('')}
+function pbClose(){if(!PB.open)return;pbPlay(false);PB.open=false;$('hud').classList.remove('open');$('pbar').classList.remove('open');setTimeout(riskLegend,0);$('hint').style.visibility='';if(MAPOK){map.getSource('pb').setData({type:'FeatureCollection',features:[]});map.getSource('hl').setData({type:'FeatureCollection',features:[]})}status('')}
 function pbPlay(on){if(on&&PB.d>=R.total-1)PB.d=0;PB.playing=on;$('pbPlay').textContent=on?'⏸':'▶';cancelAnimationFrame(PB.raf);if(on){PB.last=performance.now();PB.raf=requestAnimationFrame(pbTick)}}
 function pbTick(now){if(!PB.playing||!R)return;const dt=Math.min(0.1,(now-PB.last)/1000);PB.last=now;PB.d=Math.min(R.total,PB.d+dt*BASE*PB.speed);pbUpdate(false,dt);
   if(PB.d>=R.total){pbPlay(false);return}PB.raf=requestAnimationFrame(pbTick)}
@@ -1743,6 +1831,27 @@ $('bnorth').onclick=()=>{if(Math.abs(map.getBearing())>1)map.easeTo({bearing:0,d
 document.querySelectorAll('#baseSeg button').forEach(b=>b.onclick=()=>setBase(b.dataset.b));setBase(S.base,true);
 const ov=(id,key,fn)=>{$(id).checked=S[key];$(id).onchange=e=>{S[key]=e.target.checked;save();fn()}};
 ov('oSlope','slope',()=>map.setLayoutProperty('slope','visibility',S.slope?'visible':'none'));
+let riskV=0,riskPrev=null;function refreshRisk(){riskV++;const s_=map.getSource('risk');if(s_&&s_.setTiles)s_.setTiles([`risk://{z}/{x}/{y}?v=${riskV}`]);riskLegend()}
+function riskLegend(){$('rlDay').textContent=t(['Now','Tmrw','+2'][S.day]);$('riskLeg').classList.toggle('open',!!S.riskOn&&!drawing&&!PB.open)}
+function setRisk(on){S.riskOn=on;save();$('oRisk').checked=on;$('brisk').classList.toggle('on',on);
+  if(on){riskPrev={slope:S.slope,aspect:S.aspect};if(S.slope){S.slope=false;map.setLayoutProperty('slope','visibility','none');$('oSlope').checked=false}if(S.aspect){S.aspect=false;map.setLayoutProperty('aspect','visibility','none');$('oAspect').checked=false;drawAspLegend()}
+    if(map.getZoom()<11.5)map.easeTo({zoom:12.5,duration:600});toast(t('Avalanche risk view: tap a slope for details'))}
+  else if(riskPrev){if(riskPrev.slope){S.slope=true;map.setLayoutProperty('slope','visibility','visible');$('oSlope').checked=true}riskPrev=null}
+  map.setLayoutProperty('risk','visibility',on?'visible':'none');map.setLayoutProperty('traps','visibility',on||S.traps?'visible':'none');$('hint').style.visibility=on?'hidden':'';if(on)refreshRisk();else riskLegend();save()}
+$('brisk').onclick=()=>setRisk(!S.riskOn);$('oRisk').checked=!!S.riskOn;$('oRisk').onchange=e=>setRisk(e.target.checked);$('brisk').classList.toggle('on',!!S.riskOn);
+ov('oTraps','traps',()=>map.setLayoutProperty('traps','visibility',S.traps||S.riskOn?'visible':'none'));
+if(MAPOK){map.on('load',()=>{if(S.riskOn){$('hint').style.visibility='hidden';riskLegend()}});
+  map.on('click',async e=>{if(drawing||PB.open||!(S.riskOn||S.traps))return;if(map.queryRenderedFeatures(e.point,{layers:['beta-hit']}).length)return;
+    const {lng,lat}=e.lngLat,z=14,fx=lon2x(lng,z),fy=lat2y(lat,z),x=Math.floor(fx),y=Math.floor(fy),q=Math.floor((fy-y)*256)*256+Math.floor((fx-x)*256);
+    let o;try{o=await analyseTile(z,x,y)}catch(err){return}const R_=riskAt(o,q);const z_=zone(),C=['#8e8e93','#34c759','#ffd60a','#ff9f0a','#ff3b30','#bf5af2'],NM=['No avalanche terrain','Low','Moderate','Considerable','High','Extreme'];
+    const rows=[];rows.push(`<div>⛰<span>${fmt(R_.e)} m · <b>${fmt(R_.s)}°</b> ${esc(ASP[R_.ai])} · ${esc(t(z_.bandNames[R_.bi]))}: ${esc(t(DNAME[R_.l]))}</span></div>`);
+    if(R_.s>=30)rows.push(`<div>⚠️<span>${esc(t(R_.s>=45?'Very steep: frequent sluffs, cliffs likely':R_.s>=35?'Prime avalanche angle (35–45°)':'Steep enough to avalanche (≥ 30°)'))}</span></div>`);else if(R_.s>=25)rows.push(`<div>↘︎<span>${esc(t('Close to avalanche angle (25–30°)'))}</span></div>`);
+    if(R_.probA)rows.push(`<div>🌬<span>${esc(t("Faces today's problem aspect"))}</span></div>`);
+    if(o.up[q]&&R_.s<30)rows.push(`<div>⬇️<span>${esc(t('Runout zone: steep slopes above can release onto you'))}</span></div>`);
+    if(o.cliff[q])rows.push(`<div>🪨<span>${esc(t('Below cliffs: a slide would push you over or into rocks'))}</span></div>`);
+    if(o.gully[q])rows.push(`<div>〰️<span>${esc(t('Terrain trap: gully or creek bed — debris piles up deep here'))}</span></div>`);
+    if(!R_.cat&&!o.up[q])rows.push(`<div>✅<span>${esc(t('Low-angle with nothing steep above'))}</span></div>`);
+    new maplibregl.Popup({offset:8,maxWidth:'280px'}).setLngLat(e.lngLat).setHTML(`<span class="rbadge" style="background:${C[R_.cat]};color:${R_.cat>=4?'#fff':'#111'}">${esc(t(NM[R_.cat]))}</span><div class="why">${rows.join('')}</div><div class="tiny muted" style="margin-top:6px">${esc(t('Estimated from terrain + forecast. Verify on the ground.'))}</div>`).addTo(map)})}
 ov('oAspect','aspect',()=>{map.setLayoutProperty('aspect','visibility',S.aspect?'visible':'none');drawAspLegend()});drawAspLegend();
 $('aspOp').value=S.aspOp;$('aspMin').value=S.aspMin;$('aspOp').oninput=e=>{S.aspOp=+e.target.value;save();map.setPaintProperty('aspect','raster-opacity',S.aspOp)};$('aspMin').onchange=e=>{S.aspMin=+e.target.value;save();refreshAspect();drawAspLegend()};
 ov('oRisky','risky',refreshSlope);
@@ -1765,7 +1874,7 @@ loadAll();
 if(location.hash.startsWith('#r=')){let done=false;const go=()=>{if(done)return;done=true;loadShared()};if(!MAPOK||map.isStyleLoaded())go();else{map.once('load',go);map.on('styledata',()=>{if(map.isStyleLoaded())go()});setTimeout(go,6000)}}
 setInterval(()=>{if(document.visibilityState==='visible'&&Date.now()-lastLoad>20*60e3)loadAll()},60e3);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-lastLoad>20*60e3)loadAll()});
-window.__pack=packRoute;window.__unpack=unpackRoute;window.__nadare={view:()=>MAPOK?{c:[+map.getCenter().lng.toFixed(4),+map.getCenter().lat.toFixed(4)],z:+map.getZoom().toFixed(2),b:+map.getBearing().toFixed(1),p:+map.getPitch().toFixed(1)}:null,get MAPOK(){return MAPOK},get WX(){return WX},get JMA(){return JMA},get AMD(){return AMD},analyze,get R(){return R},get A(){return A}};
+window.__ana=analyseTile;window.__anaClear=()=>ANA.clear();window.__pack=packRoute;window.__unpack=unpackRoute;window.__nadare={view:()=>MAPOK?{c:[+map.getCenter().lng.toFixed(4),+map.getCenter().lat.toFixed(4)],z:+map.getZoom().toFixed(2),b:+map.getBearing().toFixed(1),p:+map.getPitch().toFixed(1)}:null,get MAPOK(){return MAPOK},get WX(){return WX},get JMA(){return JMA},get AMD(){return AMD},analyze,get R(){return R},get A(){return A}};
 }
 </script>
 </body>
