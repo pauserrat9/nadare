@@ -4,6 +4,8 @@ function segSet(id, key, val) { const el = $(id); el.dataset.k = key; el.querySe
 function segSync(el) { const bs = [...el.querySelectorAll(':scope>button')], on = bs.find(b => b.classList.contains('on')); let top = el.querySelector('.segtop'); if (!on || !on.offsetWidth) return; const fresh = !top; if (!top) { top = document.createElement('div'); top.className = 'segtop'; top.setAttribute('aria-hidden', 'true'); el.append(top); el.classList.add('nomove'); } top.innerHTML = bs.map(b => `<span style="flex:none;width:${b.offsetWidth}px;padding:0">${esc(b.textContent)}</span>`).join(''); const W = bs.reduce((s, b) => s + b.offsetWidth, 0), l = on.offsetLeft - 3; top.style.clipPath = `inset(0 ${Math.max(0, W - l - on.offsetWidth)}px 0 ${l}px round 8px)`; if (fresh) requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('nomove'))); }
 const segAll = () => document.querySelectorAll('.seg').forEach(el => { const tp = el.querySelector('.segtop'); if (tp) tp.remove(); segSync(el); });
 
+if (window.ResizeObserver) { const ro = new ResizeObserver(es => es.forEach(e => segSync(e.target))); document.querySelectorAll('.seg').forEach(e => ro.observe(e)); }
+
 /* ---------- modals and popovers ---------- */
 let mStack = [];
 function openModal(id) { const m = $(id); if (m.classList.contains('open')) return; closePops(); mStack.push([id, document.activeElement]); $('scrim').classList.add('on'); m.classList.add('open'); m.scrollTop = 0; m.querySelectorAll('.seg').forEach(segSync); if (id !== 'search') { m.tabIndex = -1; m.focus({preventScroll: true}); } }

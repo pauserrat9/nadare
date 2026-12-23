@@ -83,19 +83,28 @@ function blur(a, W, r) {
   const pass = (src, dst, sl, si) => { for (let l = 0; l < W; l++) { const o0 = l * sl, at = i => src[o0 + Math.min(W - 1, Math.max(0, i)) * si]; let s = 0; for (let i = -r; i <= r; i++) s += at(i); for (let i = 0; i < W; i++) { dst[o0 + i * si] = s / w; s += at(i + r + 1) - at(i - r); } } };
   pass(a, tmp, W, 1); pass(tmp, o, 1, W); return o;
 }
-const ana = new Map();
+const ana = new Map(), TAN_REACH = Math.tan(21 * D2R), RUN = 420;
+/* Start zones: 30 deg and steeper, ignoring specks. From each one the fall line is followed downhill until the line of sight
+   back to the start drops under 21 deg (a usual reach for small and medium slab avalanches) or 420 m. Cliffs on the way make a trap. */
+function runout(d, sm, sl, W, cs) {
+  const M = W * W, steep = new Float32Array(M), up = new Uint8Array(M), cliff = new Uint8Array(M); for (let q = 0; q < M; q++) steep[q] = sl[q] >= 30 ? 1 : 0;
+  const dens = blur(steep, W, Math.max(1, Math.round(14 / cs))), start = new Uint8Array(M); for (let q = 0; q < M; q++) if (sl[q] >= 30 && dens[q] >= .45) start[q] = sl[q] >= 35 && sl[q] < 45 ? 3 : 2;
+  const st = cs > 5 ? 1 : 2, NB = [-W - 1, -W, -W + 1, -1, 1, W - 1, W, W + 1], DG = [Math.SQRT2, 1, Math.SQRT2, 1, 1, Math.SQRT2, 1, Math.SQRT2];
+  for (let j = 2; j < W - 2; j += st) for (let i = 2; i < W - 2; i += st) { const q0 = j * W + i, sv = start[q0]; if (!sv) continue; let q = q0, L = 0, hit = 0; const e0 = d[q0];
+    while (L < RUN) { let b = -1, bg = 0; for (let k = 0; k < 8; k++) { const g = (sm[q] - sm[q + NB[k]]) / DG[k]; if (g > bg) { bg = g; b = k; } } if (b < 0) break; q += NB[b]; L += DG[b] * cs; const x = q % W, y = (q / W) | 0; if (x < 2 || y < 2 || x > W - 3 || y > W - 3) break;
+      if ((e0 - d[q]) / L < TAN_REACH) break; if (up[q] < sv) up[q] = sv; if (!hit && L < 170 && L > 8 && sl[q] >= 52) hit = 1; }
+    if (hit) for (let a = 0; a < st; a++) for (let c = 0; c < st; c++) cliff[q0 + a * W + c] = 1; }
+  const spread = Math.max(1, Math.round(12 / cs)), U = maxFilt(Float32Array.from(up), W, spread); return {up: U, cliff, start};
+}
 function analyse(z, x, y) {
   return remember(ana, `${z}/${x}/${y}`, async () => {
-    const cs = cell(z, y), R = Math.max(2, Math.round(160 / cs)), Rc = Math.max(2, Math.round(110 / cs)), K = Math.max(1, Math.round(30 / cs)), B = Math.max(1, Math.round(12 / cs)), k = reach(cs), P = R + K + B + k + 1;
-    const {d, W} = await padded(z, x, y, P), M = W * W, sl = new Float32Array(M), as = new Float32Array(M), st = new Float32Array(M).fill(-1e9), sc = new Float32Array(M), cl = new Float32Array(M).fill(-1e9);
-    for (let j = k; j < W - k; j++) for (let i = k; i < W - k; i++) { const q = j * W + i; slopeAt(d, W, i, j, k, cs); const s = slopeAt.s; sl[q] = s; as[q] = slopeAt.a; if (s >= 30) { st[q] = d[q]; sc[q] = s < 35 ? 2 : s < 45 ? 3 : 2; } if (s >= 50) cl[q] = d[q]; }
-    const E30 = maxFilt(st, W, R), Mx = maxFilt(sc, W, R), Ec = maxFilt(cl, W, Rc), sm = blur(d, W, B);
+    const cs = cell(z, y), K = Math.max(1, Math.round(30 / cs)), B = Math.max(1, Math.round(12 / cs)), k = reach(cs), P = Math.min(250, Math.max(K + B + k + 2, Math.round(RUN / cs)));
+    const {d, W} = await padded(z, x, y, P), M = W * W, sl = new Float32Array(M), as = new Float32Array(M);
+    for (let j = k; j < W - k; j++) for (let i = k; i < W - k; i++) { const q = j * W + i; slopeAt(d, W, i, j, k, cs); sl[q] = slopeAt.s; as[q] = slopeAt.a; }
+    const sm = blur(d, W, B), ro = runout(d, sm, sl, W, cs), h = K * cs;
     const o = {sl: new Float32Array(NN), as: new Float32Array(NN), el: new Float32Array(NN), up: new Uint8Array(NN), cliff: new Uint8Array(NN), gully: new Uint8Array(NN)};
-    const h = K * cs;
-    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const q = (j + P) * W + i + P, p = j * N + i, e = d[q];
-      o.sl[p] = sl[q]; o.as[p] = as[q]; o.el[p] = e; const up = E30[q] > e + 15; o.up[p] = up ? Mx[q] : 0; o.cliff[p] = Ec[q] > e + 25 && sl[q] < 45 ? 1 : 0;
-      const lap = (sm[q - K] + sm[q + K] + sm[q - K * W] + sm[q + K * W]) / 4 - sm[q];
-      o.gully[p] = (lap > .09 * h && sl[q] >= 12) || (lap > .05 * h && sl[q] < 12 && up) ? 1 : 0; }
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const q = (j + P) * W + i + P, p = j * N + i; o.sl[p] = sl[q]; o.as[p] = as[q]; o.el[p] = d[q]; o.up[p] = ro.up[q]; o.cliff[p] = ro.cliff[q];
+      const lap = (sm[q - K] + sm[q + K] + sm[q - K * W] + sm[q + K * W]) / 4 - sm[q]; o.gully[p] = lap > .09 * h && (ro.up[q] || sl[q] >= 27) ? 1 : 0; }
     return o;
   }, 90);
 }
@@ -131,7 +140,7 @@ async function handle(m) {
   return createImageBitmap(await paint(m.op, m.z, m.x, m.y, m.c || {}), {colorSpaceConversion: 'none', premultiplyAlpha: m.op === 'dem' ? 'none' : 'premultiply'});
 }
 root.terrainHandle = handle;
-root.terrainTest = {maxFilt, blur, rate, slopeAt, quarter};
+root.terrainTest = {runout, maxFilt, blur, rate, slopeAt, quarter};
 if (typeof document === 'undefined' && typeof postMessage === 'function') onmessage = async ev => {
   const m = ev.data; try { const r = await handle(m); postMessage({id: m.id, r}, r.e ? [r.e.buffer] : r.close ? [r] : []); } catch (e) { postMessage({id: m.id, err: String(e && e.message || e)}); }
 };
