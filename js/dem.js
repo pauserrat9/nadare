@@ -4,8 +4,8 @@ const DEMZ = 15;
 const TW = (() => {
   let ws = null, seq = 0, local = null; const wait = new Map();
   const canWork = typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined';
-  const boot = () => { ws = Array.from({length: Math.min(3, Math.max(2, (navigator.hardwareConcurrency || 4) - 2))}, () => { const w = new Worker('js/terrain-worker.js'); w.onmessage = e => { const p = wait.get(e.data.id); if (!p) return; wait.delete(e.data.id); e.data.err ? p[1](new Error(e.data.err)) : p[0](e.data.r); }; return w; }); };
-  const main = () => local || (local = new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'js/terrain-worker.js'; s.onload = ok; s.onerror = no; document.head.append(s); }));
+  const boot = () => { ws = Array.from({length: Math.min(3, Math.max(2, (navigator.hardwareConcurrency || 4) - 2))}, () => { const w = new Worker('js/terrain-worker.js?v=' + (window.BUILD || Date.now())); w.onmessage = e => { const p = wait.get(e.data.id); if (!p) return; wait.delete(e.data.id); e.data.err ? p[1](new Error(e.data.err)) : p[0](e.data.r); }; return w; }); };
+  const main = () => local || (local = new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'js/terrain-worker.js?v=' + window.BUILD; s.onload = ok; s.onerror = no; document.head.append(s); }));
   return m => { if (!canWork) return main().then(() => terrainHandle(m)); if (!ws) boot(); const f = 2 ** Math.max(0, m.z - 13); return new Promise((ok, no) => { m.id = ++seq; wait.set(m.id, [ok, no]); ws[(Math.floor(m.x / f) + 2 * Math.floor(m.y / f)) % ws.length].postMessage(m); }); };
 })();
 /* synchronous lookups for route maths, from tiles copied to the page */
