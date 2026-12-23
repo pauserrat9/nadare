@@ -50,7 +50,7 @@ try {
 const setSrc = (id, d) => { const s = MAPOK && STYLED && map.getSource(id); if (s) s.setData(d); };
 const whenMap = fn => { if (!MAPOK) return; STYLED ? fn() : map.once('nadare', fn); };
 const PAD = () => DESK() ? {top: 90, bottom: 60, left: 60, right: 90} : {top: 130, bottom: Math.round(innerHeight * .46), left: 36, right: 64};
-const fly = o => { if (!MAPOK) return; const f = Object.assign({essential: false}, o); document.documentElement.dataset.input === 'kbd' || calm() ? map.jumpTo(f) : map.flyTo(Object.assign({duration: 1300, curve: 1.3}, f)); };
+const fly = o => { if (!MAPOK) return; const f = Object.assign({essential: false}, o); document.documentElement.dataset.input === 'kbd' || calm() ? map.easeTo(Object.assign({}, f, {duration: 0})) : map.flyTo(Object.assign({duration: 1300, curve: 1.3}, f)); };
 const bboxOf = c => c.reduce((m, p) => [Math.min(m[0], p[0]), Math.min(m[1], p[1]), Math.max(m[2], p[0]), Math.max(m[3], p[1])], [180, 90, -180, -90]);
 const fit = (c, maxZoom = 14.8) => { if (!MAPOK) return; const b = bboxOf(c); map.fitBounds([[b[0], b[1]], [b[2], b[3]]], {padding: PAD(), maxZoom, pitch: S.is3d ? 55 : 0, bearing: map.getBearing(), duration: calm() ? 0 : 1100}); };
 const flyZone = () => { const z = zone(); fly({center: z.view.center, zoom: z.view.zoom, bearing: S.is3d ? z.view.bearing || 0 : 0, pitch: S.is3d ? PITCH : 0, duration: 1900}); };

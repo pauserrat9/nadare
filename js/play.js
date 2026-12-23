@@ -10,7 +10,7 @@ function hm(h){const m=Math.max(0,Math.round(h*60));return Math.floor(m/60)+'h'+
 function pbRenderSpeeds(){if(!$('pbSpeed').children.length){$('pbSpeed').innerHTML=SPEEDS.map(v=>`<button data-sp="${v}">${v}×</button>`).join('');$('pbSpeed').querySelectorAll('button').forEach(b=>b.onclick=()=>{PB.speed=+b.dataset.sp;S.pbSpeed=PB.speed;save();pbRenderSpeeds()})}segSet('pbSpeed','sp',PB.speed)}
 function pbOpen(){if(!R)return;if(drawing)endDraw();PB.open=true;PB.d=0;PB.brg=null;PB.speed=+S.pbSpeed||1;$('hud').classList.add('open');$('pbar').classList.add('open');$('hudName').textContent=R.name;document.body.classList.add('playing');$('tbar').classList.remove('open');if(spotPop)spotPop.remove();legend();pbProfile();requestAnimationFrame(pbRenderSpeeds);PB.follow=true;$('pbFollow').classList.add('on');
   if(!DESK())setSheet('min');$('readout').style.visibility='hidden';pbUpdate(true);pbPlay(true)}
-function pbClose(){if(!PB.open)return;pbPlay(false);PB.open=false;$('hud').classList.remove('open');$('pbar').classList.remove('open');document.body.classList.remove('playing');setTimeout(()=>{legend();$('tbar').classList.toggle('open',Radar.on&&!drawing)},0);if(!DESK())setSheet('mid');if(MAPOK){setSrc('pb',FC());setSrc('hl',FC())}}
+function pbClose(){if(!PB.open)return;pbPlay(false);PB.open=false;$('hud').classList.remove('open');$('pbar').classList.remove('open');document.body.classList.remove('playing');setTimeout(()=>{legend();$('tbar').classList.toggle('open',Radar.on&&!drawing)},0);if(!DESK())setSheet('mid');if(MAPOK){setSrc('pb',FC());setSrc('hl',FC());if(PB.mk){PB.mk.remove();PB.mk=null}}}
 function pbPlay(on){if(on&&PB.d>=R.total-1)PB.d=0;PB.playing=on;$('pbPlay').innerHTML=ic(on?'pause':'play');cancelAnimationFrame(PB.raf);if(on){PB.last=performance.now();PB.raf=requestAnimationFrame(pbTick)}}
 function pbTick(now){if(!PB.playing||!R)return;const dt=Math.min(0.1,(now-PB.last)/1000);PB.last=now;PB.d=Math.min(R.total,PB.d+dt*BASE*PB.speed);pbUpdate(false,dt);
   if(PB.d>=R.total){pbPlay(false);return}PB.raf=requestAnimationFrame(pbTick)}
@@ -21,11 +21,11 @@ function pbProfile(){const E=R.elev.map((e,i)=>isNaN(e)?R.elev[i-1]||0:e),a=Math
 function pbUpdate(jump,dt){
   const P=pbAt(PB.d),i=P.i,pt=P.pt,e=P.lerp(R.elev),sl=R.slope[i]||0,as=R.asp[i],ex=R.expo[i]||0,b=R.band[i],lv=R.lvlA[i],tm=P.lerp(R.tcum);
   /* camera */
-  if(MAPOK){setSrc('hl',FC([POINT(pt)]));
+  if(MAPOK){if(!PB.mk){const el=document.createElement('div');el.className='me';PB.mk=new maplibregl.Marker({element:el}).setLngLat(pt).addTo(map)}else PB.mk.setLngLat(pt);
     if(PB.follow){const ah=pbAt(Math.min(R.total,PB.d+180)).pt,bh=pbAt(Math.max(0,PB.d-40)).pt;let tb=brgTo(bh,ah);
       if(PB.brg==null)PB.brg=tb;else{let df=((tb-PB.brg+540)%360)-180;PB.brg=(PB.brg+df*Math.min(1,(dt||0.016)*1.6)+360)%360}
       const opt={center:pt,bearing:PB.brg,pitch:S.is3d?64:0,zoom:Math.max(13.8,Math.min(15.2,map.getZoom()<13?14.6:map.getZoom()))};
-      PB.jt=jump?performance.now()+520:PB.jt||0;if(jump)map.easeTo(Object.assign(opt,{duration:calm()?0:500}));else if(performance.now()>PB.jt)map.jumpTo(opt)}
+      PB.jt=jump?performance.now()+520:PB.jt||0;if(jump)map.easeTo(Object.assign(opt,{duration:calm()?0:500}));else if(performance.now()>PB.jt)map.jumpTo({center:pt,bearing:PB.brg,pitch:opt.pitch}) /* never pass zoom here: MapLibre 5.24 reads ground height as 0 at fractional zooms and the camera ends up underground */}
     const now=performance.now();if(jump||now-PB.lastDraw>90){PB.lastDraw=now;const tr=R.pts.slice(0,i).concat([pt]);setSrc('pb',FC(tr.length>1?[LINE(tr)]:[]))}}
   /* numbers refresh ~10x a second: readable, and cheap */
   $('pbScrub').value=PB.d/R.total*1000;const nw=performance.now();if(!jump&&nw-(PB.lastHud||0)<100)return;PB.lastHud=nw;
