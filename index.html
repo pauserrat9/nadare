@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Nadare · Central Hokkaido avalanche map</title>
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="description" content="Live avalanche conditions, slope maps and route planning for Central Hokkaido.">
 <meta name="theme-color" content="#f7f8f9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#101114" media="(prefers-color-scheme: dark)">
@@ -14,9 +14,9 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://cyberjapandata.gsi.go.jp">
 <link rel="preconnect" href="https://api.open-meteo.com">
-<link rel="stylesheet" href="vendor/maplibre-gl.css?v=23">
-<link rel="stylesheet" href="app.css?v=23">
-<script>window.BUILD=23;try{const s=JSON.parse(localStorage.getItem('nadare.s')||'{}');if(s.theme==='dark'||s.theme==='light')document.documentElement.dataset.theme=s.theme}catch(e){}</script>
+<link rel="stylesheet" href="vendor/maplibre-gl.css?v=25">
+<link rel="stylesheet" href="app.css?v=25">
+<script>window.BUILD=25;try{const s=JSON.parse(localStorage.getItem('nadare.s')||'{}');if(s.theme==='dark'||s.theme==='light')document.documentElement.dataset.theme=s.theme}catch(e){}</script>
 </head>
 <body>
 <div id="map" aria-label="Map"></div>
@@ -34,10 +34,11 @@
   <button class="surface sq" id="b3d" title="3D view" aria-label="3D view"><b>3D</b></button>
   <button class="surface sq" id="bnorth" title="Reset north" aria-label="Reset north"><svg viewBox="0 0 24 24"><path d="M12 3.500 15.500 12h-7L12 3.500Z" fill="#e5202b" stroke="none"/><path d="M12 20.500 8.500 12h7L12 20.500Z" fill="currentColor" stroke="none" opacity=".35"/></svg></button>
   <button class="surface sq" id="bloc" data-ic="locate" title="My location" aria-label="My location"></button>
+  <button class="surface sq phone" id="bdraw" data-ic="edit" title="Draw route" aria-label="Draw route"></button>
   <div class="surface zoom"><button id="bzin" data-ic="plus" title="Zoom in" aria-label="Zoom in"></button><button id="bzout" title="Zoom out" aria-label="Zoom out"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button></div>
 </div>
 <div id="basePop" class="surface pop" role="menu">
-  <button data-b="winter"><i class="th w"></i>Winter</button><button data-b="std"><i class="th s"></i>Topo</button><button data-b="photo"><i class="th p"></i>Photo</button>
+  <button data-b="winter"><i class="th w"></i>Winter</button><button data-b="std"><i class="th s"></i>Topo</button><button data-b="photo"><i class="th p"></i>Photo</button><button class="phone" id="b3dm"><b>3D</b><span>3D view</span></button>
 </div>
 <div id="legend" class="surface"></div>
 
@@ -96,7 +97,7 @@
     <button class="ib" id="sWp" data-ic="pin" title="Add waypoint" aria-label="Add waypoint"></button><button class="ib" id="sSnap" data-ic="magnet" title="Follow trails" aria-label="Follow trails"></button>
     <button class="ib" id="sUndo" data-ic="undo" title="Undo" aria-label="Undo"></button><button class="ib" id="sRedo" data-ic="redo" title="Redo" aria-label="Redo"></button><button class="ib" id="sClear" data-ic="trash" title="Clear" aria-label="Clear"></button>
   </div>
-  <div class="srow end"><span id="sHint"></span><button class="btn" id="sCancel">Cancel</button><button class="btn pri" id="sDone">Finish</button></div>
+  <div class="srow end"><span id="sHint"></span><button class="btn" id="sCancel" aria-label="Cancel" data-ic="close"><span>Cancel</span></button><button class="btn pri" id="sDone">Finish</button></div>
 </div>
 
 <div id="hud" class="surface" aria-live="off"><div id="hudTop"><b id="hudName"></b><span id="hudLvl"></span></div><div class="hg" id="hudGrid"></div><div id="hudWarn"></div></div>
@@ -105,7 +106,8 @@
   <div class="pc"><button class="ib" id="pbRestart" data-ic="prev" title="Restart" aria-label="Restart"></button><button class="ib" id="pbBack" data-ic="back" title="Back" aria-label="Back"></button><button class="ib big" id="pbPlay" title="Play / pause" aria-label="Play / pause"></button><button class="ib" id="pbFwd" data-ic="fwd" title="Forward" aria-label="Forward"></button><button class="ib on" id="pbFollow" data-ic="cam" title="Follow camera" aria-label="Follow camera"></button><button class="ib" id="pbClose" data-ic="close" title="Close" aria-label="Close"></button></div>
   <div class="pbInfo"><span id="pbL"></span><div class="seg" id="pbSpeed"></div><span id="pbR"></span></div>
 </div>
-<div id="tbar" class="surface dock" role="region" aria-label="Radar time"><button class="ib big" id="rpPlay" aria-label="Play / pause"></button><div class="scrub"><input type="range" id="rpScrub" min="0" max="24" step="0.01" value="12" aria-label="Radar time"><div class="ticks"><span>−60 min</span><span id="rpNow"></span><span>+60 min</span></div></div></div>
+<div id="tbar" class="surface dock" role="region" aria-label="Radar time"><button class="ib big" id="rpPlay" aria-label="Play / pause"></button><div class="scrub"><input type="range" id="rpScrub" min="0" max="24" step="0.01" value="12" aria-label="Radar time"><div class="ticks"><span>−60 min</span><span id="rpNow"></span><span>+60 min</span></div></div><button class="ib" id="rpClose" data-ic="close" aria-label="Close"></button></div>
+<div id="card" class="surface dock" role="dialog" aria-label="Details"><button class="ib" id="cardX" data-ic="close" aria-label="Close"></button><div id="cardB"></div></div>
 
 <div id="scrim"></div>
 <div id="search" class="modal" role="dialog" aria-modal="true" aria-label="Search places">
@@ -146,7 +148,7 @@
 <div id="sos" class="modal" role="dialog" aria-modal="true" aria-label="Emergency"></div>
 <div id="toast" role="status"></div>
 
-<script src="vendor/maplibre-gl.js?v=23"></script><script src="vendor/vt.js?v=23"></script>
-<script src="js/dict2.js?v=23"></script><script src="js/dict.js?v=23"></script><script src="js/core.js?v=23"></script><script src="js/dem.js?v=23"></script><script src="js/data.js?v=23"></script><script src="js/places.js?v=23"></script><script src="js/map.js?v=23"></script><script src="js/conditions.js?v=23"></script><script src="js/studio.js?v=23"></script><script src="js/analyze.js?v=23"></script><script src="js/plan.js?v=23"></script><script src="js/play.js?v=23"></script><script src="js/search.js?v=23"></script><script src="js/field.js?v=23"></script><script src="js/ui.js?v=23"></script>
+<script src="vendor/maplibre-gl.js?v=25"></script><script src="vendor/vt.js?v=25"></script>
+<script src="js/dict2.js?v=25"></script><script src="js/dict.js?v=25"></script><script src="js/core.js?v=25"></script><script src="js/dem.js?v=25"></script><script src="js/data.js?v=25"></script><script src="js/places.js?v=25"></script><script src="js/map.js?v=25"></script><script src="js/conditions.js?v=25"></script><script src="js/studio.js?v=25"></script><script src="js/analyze.js?v=25"></script><script src="js/plan.js?v=25"></script><script src="js/play.js?v=25"></script><script src="js/search.js?v=25"></script><script src="js/field.js?v=25"></script><script src="js/ui.js?v=25"></script>
 </body>
 </html>

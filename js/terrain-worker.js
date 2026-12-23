@@ -142,6 +142,6 @@ async function handle(m) {
 root.terrainHandle = handle;
 root.terrainTest = {runout, maxFilt, blur, rate, slopeAt, quarter};
 if (typeof document === 'undefined' && typeof postMessage === 'function') onmessage = async ev => {
-  const m = ev.data; try { const r = await handle(m); postMessage({id: m.id, r}, r.e ? [r.e.buffer] : r.close ? [r] : []); } catch (e) { postMessage({id: m.id, err: String(e && e.message || e)}); }
+  const m = ev.data; try { const r = await handle(m); postMessage({id: m.id, r}, r.e instanceof Float32Array ? [r.e.buffer] : r.close ? [r] : []); } catch (e) { postMessage({id: m.id, err: String(e && e.message || e)}); }
 };
 })(typeof self !== 'undefined' ? self : globalThis);

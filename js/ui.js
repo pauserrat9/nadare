@@ -1,4 +1,9 @@
 'use strict';
+/* phones: pull a modal down by its header to put it away */
+{ let m = null, y0 = 0, h = []; addEventListener('pointerdown', e => { const g = e.target.closest('.modal .mh'); if (!g || DESK() || e.target.closest('button')) return; m = g.closest('.modal'); y0 = e.clientY; h = [[performance.now(), y0]]; g.setPointerCapture(e.pointerId); m.style.transition = 'none'; });
+  addEventListener('pointermove', e => { if (!m) return; const d = e.clientY - y0; h.push([performance.now(), e.clientY]); while (h.length > 2 && h[h.length - 1][0] - h[0][0] > 90) h.shift(); m.style.transform = `translateY(${d > 0 ? d : d * .15}px)`; });
+  const end = e => { if (!m) return; const x = m, a = h[0], b = h[h.length - 1], v = b[0] > a[0] ? (b[1] - a[1]) / (b[0] - a[0]) : 0, d = b[1] - y0; m = null; x.style.transition = ''; x.offsetWidth; x.style.transform = ''; if (e.type === 'pointerup' && (d > 110 || v > .5 && d > 12)) closeModal(x.id); }; addEventListener('pointerup', end); addEventListener('pointercancel', end); }
+
 /* ---------- segmented control: the active copy is clipped to the chosen button ---------- */
 function segSet(id, key, val) { const el = $(id); el.dataset.k = key; el.querySelectorAll('button').forEach(b => { const on = b.dataset[key] === String(val); b.classList.toggle('on', on); b.setAttribute(b.getAttribute('role') === 'tab' ? 'aria-selected' : 'aria-pressed', on); }); segSync(el); }
 function segSync(el) { const bs = [...el.querySelectorAll(':scope>button')], on = bs.find(b => b.classList.contains('on')); let top = el.querySelector('.segtop'); if (!on || !on.offsetWidth) return; const fresh = !top; if (!top) { top = document.createElement('div'); top.className = 'segtop'; top.setAttribute('aria-hidden', 'true'); el.append(top); el.classList.add('nomove'); } top.innerHTML = bs.map(b => `<span style="flex:none;width:${b.offsetWidth}px;padding:0">${esc(b.textContent)}</span>`).join(''); const W = bs.reduce((s, b) => s + b.offsetWidth, 0), l = on.offsetLeft - 3; top.style.clipPath = `inset(0 ${Math.max(0, W - l - on.offsetWidth)}px 0 ${l}px round 8px)`; if (fresh) requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('nomove'))); }
@@ -13,8 +18,8 @@ function closeModal(id) { $(id).classList.remove('open'); const i = mStack.findI
 $('scrim').onclick = () => mStack.length && closeModal(mStack[mStack.length - 1][0]);
 const closePops = () => { document.querySelectorAll('.pop.open').forEach(p => p.classList.remove('open')); $('bbase').setAttribute('aria-expanded', 'false'); $('areaBtn').setAttribute('aria-expanded', 'false'); };
 addEventListener('pointerdown', e => { document.documentElement.dataset.input = 'ptr'; if (!e.target.closest('.pop,#bbase,#areaBtn')) closePops(); }, true);
-$('bbase').onclick = () => { const o = $('basePop').classList.contains('open'); closePops(); if (!o) { $('basePop').classList.add('open'); $('bbase').setAttribute('aria-expanded', 'true'); } };
-$('basePop').onclick = e => { const b = e.target.closest('button'); if (b) { setBase(b.dataset.b); closePops(); } };
+$('bbase').onclick = () => { const o = $('basePop').classList.contains('open'); closePops(); if (!o) { const p = $('basePop'), r = $('bbase').getBoundingClientRect(); p.style.cssText = DESK() ? '' : `top:auto;right:${innerWidth - r.left + 8}px;bottom:${innerHeight - r.bottom}px;transform-origin:100% 100%`; p.classList.add('open'); $('bbase').setAttribute('aria-expanded', 'true'); } };
+$('basePop').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'b3dm') set3D(!S.is3d); else setBase(b.dataset.b); closePops(); };
 $('areaBtn').onclick = () => { const o = $('areaPop').classList.contains('open'); closePops(); if (o) return; const p = $('areaPop'), r = $('areaBtn').getBoundingClientRect(); p.innerHTML = ZONES.map(z => `<button role="option" aria-selected="${z.id === S.zone}" data-z="${esc(z.id)}" class="${z.id === S.zone ? 'on' : ''}"><span style="flex:1">${esc(z.name)}</span>${z.id === S.zone ? ic('check') : ''}</button>`).join(''); p.style.left = Math.max(12, r.left - 8) + 'px'; const h = ZONES.length * 44 + 12, up = r.bottom + h > innerHeight - 8; p.style.top = up ? 'auto' : r.bottom + 4 + 'px'; p.style.bottom = up ? innerHeight - r.top + 4 + 'px' : 'auto'; p.style.transformOrigin = up ? '20% 100%' : '20% 0'; p.classList.add('open'); $('areaBtn').setAttribute('aria-expanded', 'true'); };
 $('areaPop').onclick = e => { const b = e.target.closest('[data-z]'); if (b) { closePops(); setZone(b.dataset.z); } };
 
@@ -23,7 +28,10 @@ const SH = {y: 0, v: 0, to: 0, st: 'mid', raf: 0, el: $('sheet'), drag: null};
 const snaps = () => { const H = innerHeight, sb = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-b')) || 0; return {full: 64, mid: Math.round(H * .5), min: H - 74 - sb}; };
 const putY = y => { SH.y = y; SH.el.style.transform = `translateY(${y}px)`; };
 function spring(to, z = 1) { SH.to = to; cancelAnimationFrame(SH.raf); if (calm() || document.documentElement.dataset.input === 'kbd') { SH.v = 0; putY(to); return; } const k = (2 * Math.PI / .36) ** 2, c = 2 * z * Math.sqrt(k); let last = performance.now(); const tick = n => { let dt = Math.min(.032, (n - last) / 1000); last = n; for (let i = 0; i < 4; i++) { const h = dt / 4; SH.v += (-k * (SH.y - SH.to) - c * SH.v) * h; SH.y += SH.v * h; } if (Math.abs(SH.y - SH.to) < .4 && Math.abs(SH.v) < 8) { SH.v = 0; putY(SH.to); return; } putY(SH.y); SH.raf = requestAnimationFrame(tick); }; SH.raf = requestAnimationFrame(tick); }
-function setSheet(s, flick) { SH.st = s; if (DESK()) return; const p = snaps(); $('body').style.paddingBottom = s === 'mid' ? p.mid - 64 + 24 + 'px' : ''; spring(s === 'min' && (drawing || PB.open) ? innerHeight + 30 : p[s], flick ? .86 : 1); }
+/* one surface at the bottom of a phone at a time: the panel steps aside for drawing, playback, radar and detail cards */
+const sheetY = () => drawing || PB.open || cardNow || (SH.st === 'min' && Radar.on) ? innerHeight + 30 : snaps()[SH.st];
+function setSheet(s, flick) { SH.st = s; if (DESK()) return; document.body.classList.toggle('sheetup', s !== 'min'); $('body').style.paddingBottom = s === 'mid' ? snaps().mid - 64 + 24 + 'px' : ''; spring(sheetY(), flick ? .86 : 1); }
+const syncSheet = () => { if (!DESK()) setSheet(SH.st); };
 const track = y => { const n = performance.now(), d = SH.drag; d.h.push([n, y]); while (d.h.length > 2 && n - d.h[0][0] > 90) d.h.shift(); };
 const dragMove = y => { const p = snaps(), d = SH.drag; let q = d.y0 + y - d.p0; if (q < p.full) q = p.full - (p.full - q) * .25; if (q > p.min) q = p.min + (q - p.min) * .25; track(y); putY(q); };
 function dragEnd() { const d = SH.drag, p = snaps(); SH.drag = null; if (!d) return; const a = d.h[0], b = d.h[d.h.length - 1], v = b[0] > a[0] ? (b[1] - a[1]) / (b[0] - a[0]) * 1000 : 0; SH.v = v; const land = SH.y + v * .16; let best = 'mid', bd = 1e9; for (const k in p) if (Math.abs(p[k] - land) < bd) { bd = Math.abs(p[k] - land); best = k; } setSheet(best, Math.abs(v) > 300); }
@@ -34,7 +42,7 @@ $('grab').onclick = () => setSheet({min: 'mid', mid: 'full', full: 'min'}[SH.st]
   const b = $('body'); let s = null; b.addEventListener('touchstart', e => { s = DESK() || e.touches.length > 1 || e.target.closest('input[type=range]') ? null : {x: e.touches[0].clientX, y: e.touches[0].clientY, m: null}; }, {passive: true});
   b.addEventListener('touchmove', e => { if (!s) return; const q = e.touches[0], dy = q.clientY - s.y, dx = q.clientX - s.x; if (s.m == null) { if (Math.hypot(dx, dy) < 6) return; s.m = Math.abs(dx) > Math.abs(dy) ? 'x' : SH.st !== 'full' && (dy < 0 || b.scrollTop <= 0) || SH.st === 'full' && dy > 0 && b.scrollTop <= 0 ? 'sheet' : 'scroll'; if (s.m === 'sheet') dragStart(q.clientY); } if (s.m === 'sheet') { if (e.cancelable) e.preventDefault(); dragMove(q.clientY); } }, {passive: false});
   const end = () => { if (s && s.m === 'sheet' && SH.drag) dragEnd(); s = null; }; b.addEventListener('touchend', end); b.addEventListener('touchcancel', end); }
-function onResize() { if (DESK()) SH.el.style.transform = ''; else { cancelAnimationFrame(SH.raf); putY(SH.st === 'min' && (drawing || PB.open) ? innerHeight + 30 : snaps()[SH.st]); } segAll(); drawChart(); drawProfile(); }
+function onResize() { if (DESK()) SH.el.style.transform = ''; else { cancelAnimationFrame(SH.raf); putY(sheetY()); } segAll(); drawChart(); drawProfile(); }
 let rsT = 0; addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(onResize, 60); });
 
 /* ---------- navigation ---------- */
@@ -46,7 +54,7 @@ function setZone(id) { if (!ZONES.some(z => z.id === id)) return; S.zone = id; S
 $('chips').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.v) setView(b.dataset.v); else { const k = b.dataset.t; S[k] = !S[k]; save(); if (k === 'tours') drawTours(); applyView(); } b.scrollIntoView({inline: 'center', block: 'nearest', behavior: calm() ? 'auto' : 'smooth'}); };
 async function renderTours() { const el = $('tourList'), z = S.zone; if (!el.children.length) el.innerHTML = `<span class="small muted">${esc(t('Looking…'))}</span>`; let d = null; try { d = await loadTours(); } catch (e) {} if (z !== S.zone) return; const L = (d || []).filter(x => x.k === 'tour' && x.len > 300).sort((a, b) => !!b.name - !!a.name || b.len - a.len).slice(0, 12); el.innerHTML = L.length ? L.map((x, i) => `<div class="ritem"><span>${esc(x.name || t('Unnamed ski tour'))}<small>${fmt(x.len / 1000, 1)} km · OpenStreetMap</small></span><button class="btn sm" data-i="${i}">${esc(t('Check'))}</button></div>`).join('') : `<span class="small muted">${esc(t(d ? 'No ski tours are mapped here in OpenStreetMap. Summer trails are on the map as dashed lines.' : 'The ski tour database did not answer. Try again later.'))}</span>`; el.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { const x = L[+b.dataset.i]; analyze(x.c, x.name || t('Ski tour')); }); }
 
-$('b3d').onclick = () => set3D(!S.is3d); $('bnorth').onclick = () => map.easeTo({bearing: 0, duration: calm() ? 0 : 500}); $('bzin').onclick = () => map.zoomIn(); $('bzout').onclick = () => map.zoomOut(); $('bset').onclick = () => { syncSettings(); openModal('settings'); syncSettings(); }; $('gX').onclick = () => closeModal('settings');
+$('bdraw').onclick = () => startDraw(); $('rpClose').onclick = () => setView('radar'); $('hud').onclick = () => $('hud').classList.toggle('more'); $('b3d').onclick = () => set3D(!S.is3d); $('bnorth').onclick = () => map.easeTo({bearing: 0, duration: calm() ? 0 : 500}); $('bzin').onclick = () => map.zoomIn(); $('bzout').onclick = () => map.zoomOut(); $('bset').onclick = () => { syncSettings(); openModal('settings'); syncSettings(); }; $('gX').onclick = () => closeModal('settings');
 $('rpPlay').onclick = () => Radar.play(!Radar.playing); $('rpScrub').oninput = e => Radar.seek(e.target.value);
 
 /* ---------- settings ---------- */
@@ -76,8 +84,8 @@ function renderAll() { renderCond(); renderFlags(); renderCheck(); renderSaved()
 (function boot() {
   document.documentElement.dataset.input = 'ptr'; S.day = 0; theme(); trTree(document.body); trObs.observe(document.body, {childList: true, subtree: true, characterData: true});
   const tp = ls.get('nadare.tp', {}); TP.forEach(i => { if (tp[i]) $(i).value = tp[i]; });
-  setBase(S.base); $('b3d').classList.toggle('on', S.is3d); $('sSnap').classList.add('on'); setTab('cond'); segSet('dayseg', 'd', 0); renderAll(); applyView();
-  if (!DESK()) { putY(innerHeight); setSheet('mid'); } whenMap(() => { drawVolc(); drawTours(); applyView(); });
+  setBase(S.base); $('b3d').classList.toggle('on', S.is3d); $('b3dm').classList.toggle('on', S.is3d); $('sSnap').classList.add('on'); setTab('cond'); segSet('dayseg', 'd', 0); renderAll(); applyView();
+  if (!DESK()) { putY(innerHeight); setSheet('min'); } whenMap(() => { drawVolc(); drawTours(); applyView(); });
   refresh(); loadShared(); addEventListener('hashchange', loadShared);
   setInterval(() => { if (document.hidden) return; if (Date.now() - lastAll > 12 * 6e4) refresh(); else renderSources(); }, 6e4);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - lastAll > 12 * 6e4) refresh(); if (document.hidden) Radar.play(false); }); addEventListener('online', () => refresh());

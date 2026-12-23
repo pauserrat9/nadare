@@ -37,7 +37,7 @@ function edStats(){const f=edFlat(),c=f.coords;let d=0,up=0,dn=0,mx=0,hrs=0;
       hrs+=dm.m[i]==='d'?h/1000/10+Math.max(0,-dz)/2500:(h/1000+Math.max(0,dz)/100)/4}if(!isNaN(e))pe=e;const sl=slopeSync(p[0],p[1])[0];if(sl>mx&&!isNaN(sl))mx=sl}}
   const sw=mx>=30?slopeCol(mx):'transparent';
   $('sStats').innerHTML=[[fmt(d/1000,2),'km'],['+'+fmt(up),t('m up')],['−'+fmt(dn),t('m down')],[`${c.length>1?fmt(mx):'–'}°<i style="display:inline-block;width:8px;height:8px;border-radius:4px;margin-left:4px;vertical-align:middle;background:${sw}"></i>`,t('max slope')],[hm(hrs),t('time')]].map(x=>`<div><b>${x[0]}</b><span>${esc(x[1])}</span></div>`).join('');
-  $('sHint').textContent=edTool==='wp'?t('Tap the map to drop a waypoint'):ED.pts.length?t('Tap to add · drag points to adjust · tap a point for options'):t('Tap the map to set your start point');
+  $('studio').classList.toggle('empty',!ED.pts.length||edTool==='wp');$('sHint').textContent=edTool==='wp'?t('Tap the map to drop a waypoint'):ED.pts.length?t('Tap to add · drag points to adjust · tap a point for options'):t('Tap the map to set your start point');
   if(c.length){clearTimeout(stT);stT=setTimeout(()=>preload(c,60).then(()=>{if(drawing)edStatsLite()}).catch(()=>{}),90)}}
 let liteGuard=0;function edStatsLite(){if(++liteGuard>1){liteGuard=0;return}edStats();liteGuard=0}
 function densifyM(c,modes,step=25){const out=[c[0]],m=[modes?modes[0]:'u'];for(let i=1;i<c.length;i++){const d=hav(c[i-1],c[i]),n=Math.max(1,Math.ceil(d/step));for(let k=1;k<=n;k++){out.push([c[i-1][0]+(c[i][0]-c[i-1][0])*k/n,c[i-1][1]+(c[i][1]-c[i-1][1])*k/n]);m.push(modes?modes[i]:null)}}return {pts:out,m}}
@@ -52,12 +52,12 @@ function edVertexMenu(i){closeEdPop();edSel=i;const p=ED.pts[i];const box=docume
     if(k==='del'){ED.pts.splice(i,1);reVia(i)}else if(k==='mode'){for(let j=i+1;j<ED.pts.length;j++){if(j>i+1&&ED.pts[j].m!==nxt.m)break;ED.pts[j].m=nxt.m==='u'?'d':'u'}}
     else if(k==='split'){ED.pts.length=i+1}else if(k==='wp'){EDH.pop();closeEdPop();edWpPicker(p.ll);return}
     closeEdPop();edSel=-1;edRender(true);edStats()};
-  edPop=new maplibregl.Popup({className:'mlpop',offset:14,closeButton:false}).setLngLat(p.ll).setDOMContent(box).addTo(map);edPop.on('close',()=>{edSel=-1});edRender(true)}
+  const me=edPop=bubble(p.ll,box,{className:'mlpop',offset:14});me.on('close',()=>{edSel=-1;if(edPop===me)edPop=null});edRender(true)}
 function edWpPicker(ll,idx){closeEdPop();const w=idx!=null?ED.wps[idx]:null;const box=document.createElement('div');box.className='menu';
   box.innerHTML=`<input type="text" id="wpName" placeholder="${esc(t('Name (optional)'))}" value="${esc(w?w.name:'')}" style="min-height:40px"><div class="wpgrid">${Object.entries(WPT).map(([k,v])=>`<button data-k="${k}" class="${w&&w.type===k?'on':''}">${ic(v[0])}${esc(t(v[1]))}</button>`).join('')}</div>${w?`<button data-del="1" class="danger" style="margin-top:4px">${esc(t('Delete waypoint'))}</button>`:''}`;
   box.onclick=e=>{const d=e.target.closest('[data-del]');if(d){edSave();ED.wps.splice(idx,1);closeEdPop();edRender(true);return}const b=e.target.closest('[data-k]');if(!b)return;edSave();const name=box.querySelector('#wpName').value.trim();
     if(w){w.type=b.dataset.k;w.name=name}else ED.wps.push({ll,type:b.dataset.k,name});closeEdPop();setTool('add');edRender(true)};
-  edPop=new maplibregl.Popup({className:'mlpop',offset:10,closeButton:false,maxWidth:'320px'}).setLngLat(ll).setDOMContent(box).addTo(map)}
+  const me=edPop=bubble(ll,box,{className:'mlpop',offset:10,maxWidth:'320px'});me.on('close',()=>{if(edPop===me)edPop=null})}
 function edWpMenu(i){edWpPicker(ED.wps[i].ll,i)}
 function setTool(tl){edTool=tl;$('sWp').classList.toggle('on',tl==='wp');edStats()}
 function setMode(m){edMode=m;segSet('sMode','m',m)}
