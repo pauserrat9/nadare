@@ -81,6 +81,8 @@ async function analyze(coords,name,quiet,meta){
   /* overhead exposure: steep slopes above within 250 m */
   const expo=new Array(pts.length).fill(0);
   for(let i=0;i<pts.length;i+=2){let mx=0;for(let b=0;b<360;b+=22.5)for(let r=40;r<=250;r+=35){const q=dest(pts[i],b,r);const e=elevSync(q[0],q[1]);if(e>elev[i]+15){const s=slopeSync(q[0],q[1])[0];if(s>=30&&s>mx)mx=s}}expo[i]=mx;if(i+1<pts.length)expo[i+1]=mx}
+  /* keep only what can really run onto the track: same fall-line reach as the risk map */
+  await Promise.all(pts.map(async(p,i)=>{if(!expo[i])return;try{const q=await probeSlope(p);if(!q.run&&q.s<30)expo[i]=0}catch(e){}}));if(tok!==anTok)return;
   let up=0,dn=0,upKm=0,dnKm=0;for(let i=1;i<pts.length;i++){const d=elev[i]-elev[i-1],h=dist[i]-dist[i-1];if(isNaN(d))continue;if(d>=-0.5){up+=Math.max(0,d);upKm+=h/1000}else{dn-=d;dnKm+=h/1000}}
   const TC=await terrainCheck(pts,dist,elev,slope,asp,modesD);if(tok!==anTok)return;TC.hi=pre.hi;TC.miss=pre.n-pre.ok;
   const z=zone();
