@@ -1,0 +1,28 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function myEmail() { return request.auth.token.email.lower(); }
+    function routeData(d) {
+      return d.name is string && d.name.size() <= 200
+        && d.line is string && d.line.size() <= 200000
+        && d.meta is string && d.meta.size() <= 400000
+        && d.t is number;
+    }
+    // your own routes: only you
+    match /users/{uid}/routes/{id} {
+      allow read, delete: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid && routeData(request.resource.data)
+        && request.resource.data.keys().hasOnly(['name', 'g', 'zone', 'line', 'meta', 't']);
+    }
+    // routes sent to an email address: only the sender can create, only a confirmed owner of that address can read
+    match /inbox/{id} {
+      allow create: if signedIn() && routeData(request.resource.data)
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.fromEmail == request.auth.token.email
+        && request.resource.data.to is string && request.resource.data.to.size() <= 254
+        && request.resource.data.keys().hasOnly(['to', 'from', 'fromEmail', 'name', 'g', 'zone', 'line', 'meta', 't']);
+      allow read, delete: if signedIn() && request.auth.token.email_verified == true && resource.data.to == myEmail();
+    }
+  }
+}

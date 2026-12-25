@@ -1,6 +1,6 @@
 /* Nadare service worker: app files network-first (so updates arrive), map and terrain tiles cache-first (so a saved area opens without signal). Live data is never served from here. */
-const APP = 'nadare-app-14', TILES = 'nadare-tiles', KEEP = 9000;
-const FILES = ['./', 'app.css', 'vendor/maplibre-gl.css', 'vendor/maplibre-gl.js', 'vendor/vt.js', 'icon.svg', 'manifest.webmanifest', ...['dict2', 'dict', 'core', 'dem', 'data', 'places', 'map', 'conditions', 'studio', 'analyze', 'plan', 'play', 'search', 'field', 'ui', 'terrain-worker'].map(f => `js/${f}.js`)];
+const APP = 'nadare-app-15', TILES = 'nadare-tiles', KEEP = 9000;
+const FILES = ['./', 'app.css', 'vendor/maplibre-gl.css', 'vendor/maplibre-gl.js', 'vendor/vt.js', 'icon.svg', 'manifest.webmanifest', ...['dict2', 'dict', 'core', 'dem', 'data', 'places', 'map', 'conditions', 'studio', 'analyze', 'plan', 'play', 'search', 'field', 'ui', 'config', 'sync', 'cloud', 'terrain-worker'].map(f => `js/${f}.js`)];
 self.addEventListener('install', e => e.waitUntil(caches.open(APP).then(c => c.addAll(FILES.map(f => new Request(f, {cache: 'reload'})))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('nadare-app') && n !== APP).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 let puts = 0;
