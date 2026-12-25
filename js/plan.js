@@ -12,7 +12,7 @@ async function finishRoute(action){const f=edFlat();if(f.coords.length<2)return;
   closeFinish();endDraw();await analyze(f.coords,name,false,meta);saveRoute(true);
   if(action==='plan')openPlan();else if(action==='share')shareRoute(R)}
 $('fSave').onclick=()=>finishRoute('save');$('fPlan').onclick=()=>finishRoute('plan');$('fShare').onclick=()=>finishRoute('share');
-function saveRoute(quietToast){if(!R)return;R.meta.name=R.name;const rs=ls.get('nadare.routes',[]);const i=rs.findIndex(r=>r.name===R.name);const rec={name:R.name,coords:R.coords,zone:S.zone,t:Date.now(),meta:R.meta};if(i>=0)rs[i]=rec;else rs.unshift(rec);ls.set('nadare.routes',rs);renderSaved();if(quietToast!==false)toast('Saved')}
+function saveRoute(quietToast){if(!R)return;R.meta.name=R.name;const rs=ls.get('nadare.routes',[]);const i=rs.findIndex(r=>r.name===R.name);const rec={name:R.name,g:i>=0?rs[i].g||'':'',coords:R.coords,zone:S.zone,t:Date.now(),meta:R.meta};if(i>=0)rs[i]=rec;else rs.unshift(rec);ls.set('nadare.routes',rs);renderSaved();if(quietToast!==false)toast('Saved')}
 
 /* ---------- share links (#r=…) ---------- */
 function encPoly(c){let o='',pl=0,pn=0;const e=v=>{v=v<0?~(v<<1):v<<1;let s='';while(v>=0x20){s+=String.fromCharCode((0x20|(v&0x1f))+63);v>>=5}return s+String.fromCharCode(v+63)};
@@ -35,7 +35,10 @@ async function shareRoute(r){if(!r)return;const code=await packRoute(r);const ur
   const text=`${r.name} — ${fmt(r.total/1000,1)} km, +${fmt(r.up)} m, ${t('max slope')} ${fmt(r.maxS)}°`;
   if(navigator.share){try{await navigator.share({title:'Nadare · '+r.name,text,url});return}catch(e){if(e&&e.name==='AbortError')return}}
   try{await navigator.clipboard.writeText(url);toast('Link copied')}catch(e){history.replaceState(null,'',url);toast('Copy this link from the address bar')}}
-async function loadShared(){if(!location.hash.startsWith('#r='))return;try{const r=await unpackRoute(location.hash.slice(3));
+async function inflate(code){let b=ub64u(code.slice(1));if(code[0]==='z')b=new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());return JSON.parse(new TextDecoder().decode(b))}
+/* #p= pack: {g:[folders], r:[[name, folder, zone, line, note, mode]]}. The part after # never leaves the phone, so a private pack stays private */
+async function loadPack(){try{const o=await inflate(location.hash.slice(3));importRoutes(o.r.map(a=>{const c=decPoly(a[3]);return {name:a[0],g:o.g[a[1]],zone:a[2],coords:c,meta:{desc:a[4]||'',modes:c.map(()=>a[5]||'d'),keys:c.map((_,i)=>i),wps:[],start:''}}}));history.replaceState(null,'',location.pathname)}catch(e){toast("Couldn't open that shared route")}}
+async function loadShared(){if(location.hash.startsWith('#p='))return loadPack();if(!location.hash.startsWith('#r='))return;try{const r=await unpackRoute(location.hash.slice(3));
     if(r.zone&&ZONES.some(z=>z.id===r.zone)&&r.zone!==S.zone){S.zone=r.zone;save();refresh();if(MAPOK)drawTours()}
     if(r.meta.start)$('tpStart').value=r.meta.start;await analyze(r.coords,r.name,false,r.meta);toast('Shared route loaded');history.replaceState(null,'',location.pathname)}
   catch(e){toast("Couldn't open that shared route")}}

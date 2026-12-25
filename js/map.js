@@ -25,7 +25,7 @@ try {
         dem: {type: 'raster-dem', tiles: ['ndem://{z}/{x}/{y}'], tileSize: 256, encoding: 'terrarium', maxzoom: 15}, demh: {type: 'raster-dem', tiles: ['ndem://{z}/{x}/{y}'], tileSize: 256, encoding: 'terrarium', maxzoom: 14},
         slope: terr('slope', 10), aspect: terr('aspect', 10), risk: terr('risk', 11), traps: terr('traps', 12),
         osm: {type: 'vector', url: 'https://tiles.openfreemap.org/planet', attribution: '© OpenStreetMap'},
-        ...Object.fromEntries(['tours', 'volc', 'route', 'ed', 'pb', 'hl', 'st', 'gps', 'gpsl'].map(k => [k, {type: 'geojson', data: FC()}]))
+        ...Object.fromEntries(['tours', 'saved', 'volc', 'route', 'ed', 'pb', 'hl', 'st', 'gps', 'gpsl'].map(k => [k, {type: 'geojson', data: FC()}]))
       },
       layers: [
         {id: 'bg', type: 'background', paint: {'background-color': '#eef1f5'}},
@@ -37,6 +37,7 @@ try {
         line('o-lift', 'osm', {'line-color': '#101114', 'line-width': 2}, {'source-layer': 'transportation', filter: ['==', ['get', 'class'], 'aerialway'], minzoom: 11}),
         line('t-piste', 'tours', {'line-color': ['match', ['get', 'd'], ['novice', 'easy'], '#2e9e4f', 'intermediate', '#d63b3b', '#101114'], 'line-width': 3, 'line-opacity': .75}, {filter: ['==', ['get', 'k'], 'piste']}), line('t-tour', 'tours', {'line-color': '#1769ff', 'line-width': 3.5}, {filter: ['==', ['get', 'k'], 'tour']}),
         line('t-hit', 'tours', {'line-color': '#000', 'line-opacity': .01, 'line-width': 20}),
+        line('sv-case', 'saved', {'line-color': '#fff', 'line-width': 6}), line('sv', 'saved', {'line-color': ['case', ['==', ['get', 'c'], 1], '#e5202b', '#1769ff'], 'line-width': 3.5}), line('sv-hit', 'saved', {'line-color': '#000', 'line-opacity': .01, 'line-width': 24}),
         line('route-case', 'route', {'line-color': '#101114', 'line-width': 8.5}), line('route', 'route', {'line-width': 5, 'line-color': SLX}),
         line('ed-case', 'ed', {'line-color': '#fff', 'line-width': 8}), line('ed-up', 'ed', {'line-color': '#1769ff', 'line-width': 4.5}, {filter: ['==', ['get', 'm'], 'u']}), line('ed-down', 'ed', {'line-color': '#e2670a', 'line-width': 4.5}, {filter: ['==', ['get', 'm'], 'd']}),
         line('gpsl', 'gpsl', {'line-color': '#1769ff', 'line-width': 4}), line('pb', 'pb', {'line-color': '#fff', 'line-width': 2.5}),
@@ -44,6 +45,7 @@ try {
         {id: 'o-peak', type: 'symbol', source: 'osm', 'source-layer': 'mountain_peak', minzoom: 9, filter: ['all', ['match', ['get', 'class'], ['peak', 'volcano'], true, false], ['==', ['geometry-type'], 'Point']], layout: {'icon-image': 'tri', 'icon-size': .5, 'text-anchor': 'top', 'text-offset': [0, .55], 'text-optional': true, 'text-field': ['format', NAMEX(), {}, ['case', ['has', 'ele'], ['concat', '\n', ['to-string', ['round', ['to-number', ['get', 'ele']]]], ' m'], ''], {'font-scale': .85}], 'text-font': ['Noto Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 9, 11, 14, 14], 'text-padding': 10, 'symbol-sort-key': ['-', 0, ['to-number', ['get', 'ele'], 0]]}, paint: {'text-color': '#17181c', ...HALO}},
         {id: 'o-hut', type: 'symbol', source: 'osm', 'source-layer': 'poi', minzoom: 13, filter: ['match', ['get', 'subclass'], ['alpine_hut', 'wilderness_hut', 'shelter'], true, false], layout: {'icon-image': 'hut', 'icon-size': .5, 'text-anchor': 'top', 'text-offset': [0, .7], 'text-optional': true, 'text-field': ['coalesce', NAMEX(), ''], 'text-font': ['Noto Sans Regular'], 'text-size': 12}, paint: {'text-color': '#5b2a86', ...HALO}},
         {id: 'st', type: 'symbol', source: 'st', minzoom: 8, layout: {visibility: S.stations ? 'visible' : 'none', 'text-field': ['get', 'l'], 'text-font': ['Noto Sans Bold'], 'text-size': 12}, paint: {'text-color': '#0b4fc9', ...HALO}},
+        {id: 'sv-t', type: 'symbol', source: 'saved', layout: {'symbol-placement': 'line-center', 'text-field': ['get', 'n'], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-offset': [0, -1]}, paint: {'text-color': '#101114', ...HALO}},
         {id: 'hl', type: 'circle', source: 'hl', paint: {'circle-radius': 8, 'circle-color': '#1769ff', 'circle-stroke-color': '#fff', 'circle-stroke-width': 3, 'circle-pitch-alignment': 'viewport'}}
       ]}});
 } catch (e) { MAPOK = false; map = NOOP; $('map').innerHTML = `<p class="nogl">${esc(t('The 3D map needs WebGL, which this browser has turned off. Conditions still work.'))}</p>`; }
@@ -149,6 +151,7 @@ async function copyText(s) { try { await navigator.clipboard.writeText(s); toast
 if (MAPOK) {
   map.on('click', e => { if (drawing || PB.open) return; if (spotPop) { spotPop.remove(); return; } const q = l => STYLED && map.getLayer(l) ? map.queryRenderedFeatures([[e.point.x - 8, e.point.y - 8], [e.point.x + 8, e.point.y + 8]], {layers: [l]}) : [];
     const s = q('st')[0]; if (s) { const st = AMD.st.find(x => x.code === s.properties.code); if (st) { const box = document.createElement('div'); box.innerHTML = `<b>${esc(LANG === 'ja' ? st.name : st.en)}</b> <span class="muted small">${st.alt} m</span><div style="margin-top:6px">${fmt(st.snow)} cm · +${fmt(st.s24)} cm / 24 h<br>${fmt(st.temp, 1)} °C · ${fmt(st.wind, 1)} m/s</div><div class="tiny muted" style="margin-top:4px">${esc(t('JMA, measured {t}', {t: jstHM(AMD.at)}))}</div>`; spotPop = bubble(st.ll, box, {offset: 10}); spotPop.on('close', () => { spotPop = null; }); return; } }
+    { const f = q('sv-hit')[0]; if (f) { const r = ls.get('nadare.routes', []).find(x => x.name === f.properties.n && (x.g || '') === shownG); if (r) { openRoute(r); return; } } }
     if (S.tours) { const f = q('t-hit')[0]; if (f) { loadTours().then(d => { const x = d.find(y => y.id === f.properties.id); if (x) analyze(x.c, x.name || t('Ski tour')); }); return; } }
     const pk = q('o-peak')[0]; if (pk) { spot(pk.geometry.coordinates.slice(0, 2), nm(pk.properties)); return; } spot([e.lngLat.lng, e.lngLat.lat]); });
   /* moving the map puts the panel away, as in any map app */

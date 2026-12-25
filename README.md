@@ -15,3 +15,7 @@ An estimate, not an official avalanche forecast. Read the Japan Avalanche Networ
 | `js/places.js` | trails, ground cover, places |
 | `js/studio.js`, `analyze.js`, `plan.js`, `play.js` | routes |
 | `js/field.js` | GPS, slope meter, offline, checklist |
+
+## Importing many routes
+
+A GPX with more than one track is saved as a folder of routes (the track's `type` is the folder name). A `#p=` link does the same; the part after `#` never leaves your device.
