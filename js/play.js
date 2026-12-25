@@ -80,19 +80,5 @@ $('gpxIn').onchange=async e=>{const f=e.target.files[0];if(!f)return;const x=new
   if(pts.length<2){toast('No track in that file');return}let s=pts;if(pts.length>600){const k=Math.ceil(pts.length/600);s=pts.filter((_,i)=>i%k===0||i===pts.length-1)}
   const nm=(x.querySelector('trk>name,rte>name,metadata>name')||{}).textContent||f.name.replace(/\.gpx$/i,'');analyze(s,nm);e.target.value=''};
 function openRoute(r){if(r.zone&&r.zone!==S.zone&&ZONES.some(z=>z.id===r.zone)){S.zone=r.zone;save();refresh();drawTours()}analyze(r.coords,r.name,false,r.meta)}
-/* several routes at once, from a pack link or a GPX with more than one track. Same name in the same folder is replaced */
-function importRoutes(list){const rs=ls.get('nadare.routes',[]);list.forEach((x,i)=>{const k=rs.findIndex(r=>r.name===x.name&&(r.g||'')===(x.g||''));const rec={name:x.name,g:x.g||'',coords:x.coords,zone:x.zone,t:Date.now(),meta:Object.assign({},x.meta,{name:x.name})};if(k>=0)rs[k]=rec;else rs.push(rec)});ls.set('nadare.routes',rs);if(ls.get('nadare.routes',[]).length!==rs.length){toast('Storage is full: delete some routes first');return}
-  const z=list[0]&&list[0].zone;if(z&&z!==S.zone&&ZONES.some(q=>q.id===z))setZone(z);setTab('route');setSheet('mid');renderSaved(list[0]&&list[0].g);toast(t('{n} routes saved',{n:list.length}))}
-let shownG=null;
-function showGroup(g){shownG=shownG===g?null:g;const L=shownG==null?[]:ls.get('nadare.routes',[]).filter(r=>(r.g||'')===g);setSrc('saved',FC(L.map(r=>LINE(r.coords,{n:r.name,c:/NO CLIENTS|NO DROP/.test(r.name)?1:0}))));if(L.length){const z=L[0].zone;if(z&&z!==S.zone&&ZONES.some(q=>q.id===z)){S.zone=z;S.band=0;save();refresh();drawTours()}if(!DESK())setSheet('min');fit(L.flatMap(r=>r.coords),15.5)}renderSaved()}
-let openG=new Set();
-function renderSaved(focus){const rs=ls.get('nadare.routes',[]),el=$('rSaved');if(focus)openG.add(focus);
-  const row=(r,i)=>`<div class="ritem"><button class="rn" data-o="${i}">${esc(r.name)}<small>${new Date(r.t).toLocaleDateString(LOC())}</small></button><button class="ib" data-l="${i}" aria-label="${esc(t('Share route'))}">${ic('share')}</button><button class="ib" data-x="${i}" aria-label="${esc(t('Delete'))}">${ic('trash')}</button></div>`;
-  const G=[...new Set(rs.map(r=>r.g||''))].sort((a,b)=>a.localeCompare(b));
-  el.innerHTML=rs.length?G.map(g=>{const rows=rs.map((r,i)=>(r.g||'')===g?row(r,i):'').join('');return g?`<details class="folder" data-g="${esc(g)}" ${openG.has(g)?'open':''}><summary>${ic('chev')}<span>${esc(g)}<small>${esc(t('{n} routes',{n:rs.filter(r=>r.g===g).length}))}</small></span><button class="btn sm${shownG===g?' pri':''}" data-show="${esc(g)}">${esc(t(shownG===g?'Hide':'Show on map'))}</button></summary>${rows}</details>`:rows}).join(''):`<span class="small muted">${esc(t('None yet.'))}</span>`;
-  el.querySelectorAll('details').forEach(d=>d.ontoggle=()=>d.open?openG.add(d.dataset.g):openG.delete(d.dataset.g));
-  el.querySelectorAll('[data-show]').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();showGroup(b.dataset.show)});
-  el.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>openRoute(rs[+b.dataset.o]));
-  el.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>shareRoute(rs[+b.dataset.l]));
-  el.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{rs.splice(+b.dataset.x,1);ls.set('nadare.routes',rs);renderSaved();toast('Deleted')})}
+
 

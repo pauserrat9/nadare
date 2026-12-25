@@ -151,7 +151,7 @@ async function copyText(s) { try { await navigator.clipboard.writeText(s); toast
 if (MAPOK) {
   map.on('click', e => { if (drawing || PB.open) return; if (spotPop) { spotPop.remove(); return; } const q = l => STYLED && map.getLayer(l) ? map.queryRenderedFeatures([[e.point.x - 8, e.point.y - 8], [e.point.x + 8, e.point.y + 8]], {layers: [l]}) : [];
     const s = q('st')[0]; if (s) { const st = AMD.st.find(x => x.code === s.properties.code); if (st) { const box = document.createElement('div'); box.innerHTML = `<b>${esc(LANG === 'ja' ? st.name : st.en)}</b> <span class="muted small">${st.alt} m</span><div style="margin-top:6px">${fmt(st.snow)} cm · +${fmt(st.s24)} cm / 24 h<br>${fmt(st.temp, 1)} °C · ${fmt(st.wind, 1)} m/s</div><div class="tiny muted" style="margin-top:4px">${esc(t('JMA, measured {t}', {t: jstHM(AMD.at)}))}</div>`; spotPop = bubble(st.ll, box, {offset: 10}); spotPop.on('close', () => { spotPop = null; }); return; } }
-    { const f = q('sv-hit')[0]; if (f) { const r = ls.get('nadare.routes', []).find(x => x.name === f.properties.n && (x.g || '') === shownG); if (r) { openRoute(r); return; } } }
+    { const f = q('sv-hit')[0]; if (f) { const r = shownL[f.properties.i]; if (r) { openRoute(r); return; } } }
     if (S.tours) { const f = q('t-hit')[0]; if (f) { loadTours().then(d => { const x = d.find(y => y.id === f.properties.id); if (x) analyze(x.c, x.name || t('Ski tour')); }); return; } }
     const pk = q('o-peak')[0]; if (pk) { spot(pk.geometry.coordinates.slice(0, 2), nm(pk.properties)); return; } spot([e.lngLat.lng, e.lngLat.lat]); });
   /* moving the map puts the panel away, as in any map app */

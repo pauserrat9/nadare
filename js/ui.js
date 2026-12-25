@@ -80,7 +80,7 @@ addEventListener('keydown', e => {
 });
 
 /* ---------- start ---------- */
-function renderAll() { renderCond(); renderFlags(); renderCheck(); renderSaved(); updatePlan(); legend(); offLabel(); if (R) analyze(R.coords, R.name, true, R.meta); if (drawing) { edRender(true); edStats(); } refreshNames(); $('tourList').innerHTML = ''; if (TAB === 'route') renderTours(); segAll(); }
+function renderAll() { renderCond(); renderFlags(); renderCheck(); renderSaved(); renderInbox(); updatePlan(); legend(); offLabel(); if (R) analyze(R.coords, R.name, true, R.meta); if (drawing) { edRender(true); edStats(); } refreshNames(); $('tourList').innerHTML = ''; if (TAB === 'route') renderTours(); segAll(); }
 (function boot() {
   document.documentElement.dataset.input = 'ptr'; S.day = 0; theme(); trTree(document.body); trObs.observe(document.body, {childList: true, subtree: true, characterData: true});
   const tp = ls.get('nadare.tp', {}); TP.forEach(i => { if (tp[i]) $(i).value = tp[i]; });
