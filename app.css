@@ -51,7 +51,7 @@ h1,h2,h3,p{margin:0}h2{font-size:20px;line-height:1.2;letter-spacing:-.015em}h3{
 /* sheet */
 #sheet{position:fixed;z-index:25;left:0;right:0;top:0;height:calc(100dvh - 64px - var(--safe-t));border-radius:18px 18px 0 0;display:flex;flex-direction:column;will-change:transform;box-shadow:var(--sh2);transform:translateY(100dvh)}
 #grab{height:22px;display:grid;place-items:center;flex:none;touch-action:none;cursor:grab}#grab span{width:36px;height:5px;border-radius:3px;background:var(--mute);opacity:.4}
-#shead{padding:0 16px 12px;display:grid;gap:12px;flex:none;touch-action:none}
+#shead{padding:0 16px 12px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;flex:none;touch-action:none}
 .areaRow{display:flex;align-items:center;gap:8px;min-height:36px}#areaBtn{display:flex;align-items:center;gap:4px;min-height:40px;min-width:0;flex:1;text-align:left}#areaBtn b{font-size:18px;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #mini{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);white-space:nowrap}
 .lv{display:inline-grid;place-items:center;min-width:26px;height:26px;border-radius:7px;font-weight:750;font-size:15px;padding:0 6px}
@@ -105,7 +105,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th{font-weight:500;colo
 .dl{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute)}.dl i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
 .chkrow{display:flex;gap:12px;width:100%;text-align:left;padding:11px 0;border-top:1px solid var(--line);font-size:14px;align-items:flex-start}.chkrow .i{margin-top:1px;color:var(--mute)}.chkrow.s2 .i{color:var(--down)}.chkrow.s3 .i{color:var(--red)}.chkrow.s3 .ct{font-weight:600}.chkrow small,.sect small{color:var(--mute);display:block;font-weight:400}
 .sect{display:block;width:100%;text-align:left;padding:11px 0;border-top:1px solid var(--line);font-size:14px}.sect .lv{min-width:20px;height:20px;font-size:12px;margin-left:6px;vertical-align:middle}
-.rlist{display:grid}.ritem{display:flex;gap:10px;align-items:center;padding:8px 0}.ritem+.ritem{border-top:1px solid var(--line)}.ritem span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.ritem small{display:block;color:var(--mute)}
+.rlist{display:grid}.ritem{display:flex;gap:10px;align-items:center;padding:8px 0}.ritem+.ritem{border-top:1px solid var(--line)}.ritem span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.ritem .rn{flex:1;min-width:0;min-height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.ritem .rn:active{opacity:.6}.ritem small{display:block;color:var(--mute)}
 .folder{border-top:1px solid var(--line)}.folder:first-child{border-top:0}.folder summary{display:flex;align-items:center;gap:8px;min-height:56px;cursor:pointer;list-style:none;font-weight:600}.folder summary::-webkit-details-marker{display:none}.folder summary>span{flex:1}.folder summary small{display:block;font-weight:400;color:var(--mute)}.folder summary>.i{color:var(--mute);transition:transform 180ms var(--ease-out)}.folder[open] summary>.i{transform:rotate(90deg)}.folder .ritem{border-top:1px solid var(--line);margin-left:28px}
 /* field */
 .tools{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tile{background:var(--raise);border-radius:14px;padding:14px;text-align:left;display:grid;gap:3px;align-content:start}.tile .i{margin-bottom:8px;width:24px;height:24px}.tile span{font-size:13px;color:var(--mute);line-height:1.35}.tile.on{background:var(--ink);color:var(--inv)}.tile.on span{color:inherit;opacity:.75}
@@ -197,3 +197,6 @@ body.carded .dock:not(#card),body.sheetup #tbar{transform:translateY(calc(100% +
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}.dock,.modal,#hud,.pop,#toast,.track i,.seg .segtop{transition:opacity 160ms ease,visibility 0s!important}.dock:not(.open),.modal:not(.open){opacity:0}}
 @media (prefers-contrast:more){:root{--line:currentColor;--mute:var(--ink)}}
 @media print{body,html{overflow:visible;height:auto}body>*:not(#plan){display:none!important}#plan{position:static;transform:none;opacity:1;max-height:none;box-shadow:none;width:auto}#plan .btns,#plan .mh .ib{display:none}}
+
+/* long area names shorten instead of pushing the panel wider than the screen */
+#areaName{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#areaBtn .i,#mini{flex:none}

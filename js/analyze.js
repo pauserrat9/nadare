@@ -72,7 +72,7 @@ function R_dist(i){return R&&R.dist?R.dist[i]||0:0}
 let anTok=0;
 async function analyze(coords,name,quiet,meta){
   if(!meta&&R&&R.coords===coords)meta=R.meta;meta=meta||{};
-  if(!quiet){setTab('route');setSheet('mid');$('rEmpty').style.display='none';$('rOut').innerHTML=`<div class="sec"><p class="muted">${esc(t('Reading the terrain…'))}</p><div class="sk" style="height:96px;margin:12px 0"></div><div class="sk" style="height:160px"></div></div>`}
+  if(!quiet){if(!fromLink&&location.hash.startsWith('#r='))history.replaceState(null,'',location.pathname);fromLink=false;setTab('route');setSheet('mid');$('rEmpty').style.display='none';$('rOut').innerHTML=`<div class="sec"><p class="muted">${esc(t('Reading the terrain…'))}</p><div class="sk" style="height:96px;margin:12px 0"></div><div class="sk" style="height:160px"></div></div>`}
   const tok=quiet?anTok:++anTok;let pre;
   try{pre=await preload(coords)}catch(e){$('rOut').innerHTML=`<div class="sec">${esc(e.message)}</div>`;return}if(tok!==anTok)return;
   const DMx=densifyM(coords,meta.modes);const pts=DMx.pts,modesD=meta.modes?DMx.m:null;const elev=smooth(pts.map(p=>elevSync(p[0],p[1])),1);

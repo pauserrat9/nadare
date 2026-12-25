@@ -22,7 +22,7 @@ const rle=a=>{let o='',c=null,n=0;for(const x of a){if(x===c)n++;else{if(c)o+=c+
 const unrle=s=>{const o=[];(s.match(/[a-z]\d+/g)||[]).forEach(m=>{for(let i=0;i<+m.slice(1);i++)o.push(m[0])});return o};
 const b64u=u8=>{let s='';u8.forEach(b=>s+=String.fromCharCode(b));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
 const ub64u=s=>{const b=atob(s.replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
-async function packRoute(r){const m=r.meta||{};const o={v:1,n:r.name,z:S.zone,p:encPoly(r.coords),m:m.modes?rle(m.modes):'',k:m.keys||[],d:m.desc||'',s:m.start||'',w:(m.wps||[]).map(w=>[+w.ll[1].toFixed(5),+w.ll[0].toFixed(5),w.type,w.name||''])};
+async function packRoute(r){const m=r.meta||{};const o={v:1,n:r.name,z:r.zone||S.zone,p:encPoly(r.coords),m:m.modes?rle(m.modes):'',k:m.keys||[],d:m.desc||'',s:m.start||'',w:(m.wps||[]).map(w=>[+w.ll[1].toFixed(5),+w.ll[0].toFixed(5),w.type,w.name||''])};
   const raw=new TextEncoder().encode(JSON.stringify(o));
   if(window.CompressionStream){try{const cs=new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw'));const buf=new Uint8Array(await new Response(cs).arrayBuffer());return 'z'+b64u(buf)}catch(e){}}
   return 'j'+b64u(raw)}
@@ -32,15 +32,17 @@ async function unpackRoute(code){let bytes=ub64u(code.slice(1));if(code[0]==='z'
   const wps=(o.w||[]).map(a=>({ll:[a[1],a[0]],type:WPT[a[2]]?a[2]:'note',name:a[3]||''}));if(ed){ed.wps=wps;ed.name=o.n;ed.desc=o.d;ed.start=o.s}
   return {name:o.n||t('Shared route'),zone:o.z,coords,meta:{modes,keys,wps,ed,desc:o.d||'',start:o.s||'',name:o.n}}}
 async function shareRoute(r){if(!r)return;const code=await packRoute(r);const url=location.origin+location.pathname+'#r='+code;
-  const text=`${r.name} — ${fmt(r.total/1000,1)} km, +${fmt(r.up)} m, ${t('max slope')} ${fmt(r.maxS)}°`;
-  if(navigator.share){try{await navigator.share({title:'Nadare · '+r.name,text,url});return}catch(e){if(e&&e.name==='AbortError')return}}
+  const text=r.total==null?r.name:`${r.name} — ${fmt(r.total/1000,1)} km, +${fmt(r.up)} m, ${t('max slope')} ${fmt(r.maxS)}°`;
+  if(navigator.share&&matchMedia('(pointer: coarse)').matches){try{await navigator.share({title:'Nadare · '+r.name,text,url});return}catch(e){if(e&&e.name==='AbortError')return}}
   try{await navigator.clipboard.writeText(url);toast('Link copied')}catch(e){history.replaceState(null,'',url);toast('Copy this link from the address bar')}}
 async function inflate(code){let b=ub64u(code.slice(1));if(code[0]==='z')b=new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());return JSON.parse(new TextDecoder().decode(b))}
 /* #p= pack: {g:[folders], r:[[name, folder, zone, line, note, mode]]}. The part after # never leaves the phone, so a private pack stays private */
 async function loadPack(){try{const o=await inflate(location.hash.slice(3));importRoutes(o.r.map(a=>{const c=decPoly(a[3]);return {name:a[0],g:o.g[a[1]],zone:a[2],coords:c,meta:{desc:a[4]||'',modes:c.map(()=>a[5]||'d'),keys:c.map((_,i)=>i),wps:[],start:''}}}));history.replaceState(null,'',location.pathname)}catch(e){toast("Couldn't open that shared route")}}
+/* the link stays in the address bar while its route is open, so a reload or a bookmark opens it again; analyze() clears it when another route opens */
+let fromLink=false;
 async function loadShared(){if(location.hash.startsWith('#p='))return loadPack();if(!location.hash.startsWith('#r='))return;try{const r=await unpackRoute(location.hash.slice(3));
     if(r.zone&&ZONES.some(z=>z.id===r.zone)&&r.zone!==S.zone){S.zone=r.zone;save();refresh();if(MAPOK)drawTours()}
-    if(r.meta.start)$('tpStart').value=r.meta.start;await analyze(r.coords,r.name,false,r.meta);toast('Shared route loaded');history.replaceState(null,'',location.pathname)}
+    if(r.meta.start)$('tpStart').value=r.meta.start;fromLink=true;await analyze(r.coords,r.name,false,r.meta);toast('Shared route loaded')}
   catch(e){toast("Couldn't open that shared route")}}
 
 /* ---------- game plan ---------- */
