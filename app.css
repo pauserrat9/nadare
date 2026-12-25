@@ -202,4 +202,5 @@ body.carded .dock:not(#card),body.sheetup #tbar{transform:translateY(calc(100% +
 #areaName{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#areaBtn .i,#mini{flex:none}
 
 /* account */
-#aForm label{margin-top:10px}#aForm .btns{margin-top:12px}.lnk{background:none;border:0;padding:10px 0 0;font-size:13px;color:var(--mute);text-decoration:underline;cursor:pointer}#tabs .news::after{content:"";display:inline-block;width:7px;height:7px;border-radius:4px;background:#e5202b;margin-left:6px;vertical-align:2px}
+#aForm label{margin-top:10px}#aForm .btns{margin-top:12px}.lnk{background:none;border:0;padding:10px 0 0;font-size:13px;color:var(--mute);text-decoration:underline;cursor:pointer}#bme{position:relative;flex:none;width:48px;height:48px}#bme .av{font-size:17px}#bme.news::after{content:"";position:absolute;top:9px;right:9px;width:9px;height:9px;border-radius:5px;background:#e5202b}.btn.fav{flex:0 0 auto}.btn.fav.on svg{fill:#f7b500;stroke:#f7b500}
+@media (max-width:899px){#bme{width:44px;height:44px}}

@@ -21,8 +21,7 @@
   const KEY = 'nadare.routes', BASE = 'nadare.sync';
   let A, F, auth, db, user = null, remote = null, inbox = [], stops = [], applying = false, emailOpen = false, sending = null;
 
-  const sec = document.createElement('div'); sec.className = 'sec'; sec.id = 'acct';
-  $('rSaved').closest('.sec').before(sec);
+  const sec = $('acct'); sec.className = 'sec';
   const box = document.createElement('div'); box.className = 'modal'; box.id = 'msend'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
   $('settings').before(box);
 
@@ -45,24 +44,55 @@
     const col = id => F.doc(db, 'users', user.uid, 'routes', id), fail = e => { console.warn(e); toast('Could not sync your routes.'); };
     m.put.forEach(([id, r]) => F.setDoc(col(id), enc(r)).catch(fail));
     m.del.forEach(id => F.deleteDoc(col(id)).catch(fail));
-    if (changed) renderSaved();
+    if (changed) { renderSaved(); renderMe(); }
   }
-  ls.set = (k, v) => { rawSet(k, v); if (k === KEY && !applying) queueMicrotask(sync); };
+  ls.set = (k, v) => { rawSet(k, v); if (applying) return; if (k === KEY) queueMicrotask(sync); else if (k === 'nadare.favs' || k === 'nadare.me' || k === 'nadare.s') queueMicrotask(pushProfile); };
+
+  /* favourites, name, home area and settings travel together in one profile document */
+  const PREFS = ['lang', 'theme', 'exag', 'grp', 'slopeMin', 'model', 'stations'], PSTATE = 'nadare.profile';
+  const profile = () => ({favs: JSON.stringify(ls.get('nadare.favs', [])), me: JSON.stringify(ls.get('nadare.me', {})), prefs: JSON.stringify(PREFS.reduce((o, k) => (o[k] = S[k], o), {}))});
+  let profileReady = false;
+  const profileDoc = () => F.doc(db, 'users', user.uid, 'profile', 'main');
+  function pushProfile() {
+    if (!user || !profileReady) return;
+    const p = profile(), sig = Sync.hash(p.favs + p.me + p.prefs); if (ls.get(PSTATE, {}).sig === sig) return;
+    rawSet(PSTATE, {uid: user.uid, sig, dirty: true});
+    F.setDoc(profileDoc(), Object.assign(p, {t: Date.now()})).then(() => rawSet(PSTATE, {uid: user.uid, sig})).catch(e => console.warn(e));
+  }
+  function pullProfile(d) {
+    const st = ls.get(PSTATE, {}), first = st.uid !== user.uid;
+    profileReady = true;
+    if (!d || st.dirty && !first) { rawSet(PSTATE, {uid: user.uid}); return pushProfile(); }
+    applying = true;
+    let fv = JSON.parse(d.favs || '[]');
+    if (first) fv = fv.concat(ls.get('nadare.favs', []).filter(f => !fv.some(g => hav(g.ll, f.ll) < 60)));
+    rawSet('nadare.favs', fv); rawSet('nadare.me', Object.assign(first ? ls.get('nadare.me', {}) : {}, JSON.parse(d.me || '{}')));
+    const prefs = JSON.parse(d.prefs || '{}'), before = JSON.stringify(PREFS.map(k => S[k]));
+    PREFS.forEach(k => { if (prefs[k] !== undefined) S[k] = prefs[k]; }); save();
+    applying = false;
+    if (before !== JSON.stringify(PREFS.map(k => S[k]))) { LANG = pickLang(); ASP = ASPL[LANG]; document.documentElement.lang = LANG; theme(); trTree(document.body); renderAll(); syncSettings(); }
+    renderMe();
+    const p = profile(); rawSet(PSTATE, {uid: user.uid, sig: first ? null : Sync.hash(p.favs + p.me + p.prefs)}); if (first) pushProfile();
+  }
 
   /* leaving an account takes its synced routes off this device, so the next person does not inherit them */
   function forget() {
     const st = ls.get(BASE, {}); if (!st.uid) return;
     rawSet(KEY, ls.get(KEY, []).filter(r => { const b = (st.base || {})[Sync.routeId(r)]; return !b || b !== Sync.sig(round(r)); }));
-    ls.del(BASE); renderSaved();
+    ls.del(BASE); ls.del('nadare.favs'); ls.del('nadare.me'); ls.del(PSTATE); renderSaved();
   }
 
   function listen() {
-    stops.forEach(s => s()); stops = []; remote = null; inbox = [];
+    stops.forEach(s => s()); stops = []; remote = null; inbox = []; profileReady = false;
     if (!user) return;
     stops.push(F.onSnapshot(F.collection(db, 'users', user.uid, 'routes'), {includeMetadataChanges: true}, s => {
       if (s.metadata.fromCache) return; /* never merge against a partial copy: it would look like deletions */
       remote = []; s.forEach(d => { try { remote.push(dec(d.data())); } catch (e) { console.warn(e); } }); sync();
     }, e => { console.warn(e); toast('Could not sync your routes.'); }));
+    stops.push(F.onSnapshot(F.doc(db, 'users', user.uid, 'profile', 'main'), {includeMetadataChanges: true}, s => {
+      if (s.metadata.fromCache || s.metadata.hasPendingWrites) return;
+      try { pullProfile(s.exists() ? s.data() : null); } catch (e) { applying = false; console.warn(e); }
+    }, e => console.warn(e)));
     if (!user.emailVerified) return;
     let first = true;
     stops.push(F.onSnapshot(F.query(F.collection(db, 'inbox'), F.where('to', '==', user.email.toLowerCase())), s => {
@@ -77,7 +107,7 @@
   const fail = e => { if (e && /popup-closed|cancelled-popup/.test(e.code)) return; console.warn(e); toast(ERR[e && e.code] || 'Could not sign in. Try again.'); };
   const T = k => esc(t(k));
   function render() {
-    document.querySelector('#tabs [data-t="route"]').classList.toggle('news', inbox.length > 0);
+    $('bme').classList.toggle('news', inbox.length > 0); renderMe();
     if (!user) {
       sec.innerHTML = `<h3>${T('Account')}</h3><p class="small muted">${T('Sign in to see your routes on any device and send them to friends.')}</p>
         <div class="btns"><button class="btn pri" id="aGoogle">${T('Continue with Google')}</button>${emailOpen ? '' : `<button class="btn" id="aMail">${T('Use email instead')}</button>`}</div>
@@ -106,7 +136,7 @@
     /* never overwrite one of your own routes with someone else's of the same name */
     while (rs.some(q => q.name === name && Sync.sig(round(q)) !== Sync.sig(Object.assign({}, r, {name, meta: Object.assign({}, r.meta, {name})})))) name = `${r.name} (${n++})`;
     const rec = Object.assign(r, {name, g: '', t: Date.now(), meta: Object.assign({}, r.meta, {name})});
-    ls.set(KEY, [rec].concat(rs.filter(q => q.name !== name))); renderSaved(); drop(x); toast('Route saved to your account'); openRoute(rec);
+    ls.set(KEY, [rec].concat(rs.filter(q => q.name !== name))); renderSaved(); drop(x); toast('Route saved to your account'); closeModal('me'); setTab('route'); openRoute(rec);
   }
 
   /* sharing: send to an account, or copy the link as before */

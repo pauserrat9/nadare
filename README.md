@@ -24,6 +24,7 @@ Tests: `node --test test/*.test.js`
 | `js/places.js` | trails, ground cover, places |
 | `js/studio.js`, `analyze.js`, `plan.js`, `play.js` | routes |
 | `js/field.js` | GPS, slope meter, offline, checklist |
+| `js/me.js` | account button, favourites, profile |
 | `js/cloud.js`, `sync.js`, `config.js` | accounts, route sync, sending routes |
 
 ## Importing many routes
