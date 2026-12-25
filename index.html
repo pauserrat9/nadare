@@ -14,9 +14,9 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://cyberjapandata.gsi.go.jp">
 <link rel="preconnect" href="https://api.open-meteo.com">
-<link rel="stylesheet" href="vendor/maplibre-gl.css?v=26">
-<link rel="stylesheet" href="app.css?v=26">
-<script>window.BUILD=26;try{const s=JSON.parse(localStorage.getItem('nadare.s')||'{}');if(s.theme==='dark'||s.theme==='light')document.documentElement.dataset.theme=s.theme}catch(e){}</script>
+<link rel="stylesheet" href="vendor/maplibre-gl.css?v=27">
+<link rel="stylesheet" href="app.css?v=27">
+<script>window.BUILD=27;try{const s=JSON.parse(localStorage.getItem('nadare.s')||'{}');if(s.theme==='dark'||s.theme==='light')document.documentElement.dataset.theme=s.theme}catch(e){}</script>
 </head>
 <body>
 <div id="map" aria-label="Map"></div>
@@ -67,7 +67,7 @@
         <p class="muted">Tap your line on the map. Nadare checks it every 25 m: steepness, cliffs, forest, streams, slopes above you and today's avalanche danger.</p>
         <div class="btns"><button class="btn pri" id="rDraw" data-ic="edit">Draw route</button><label class="btn" for="gpxIn" data-ic="upload" tabindex="0">Import GPX</label></div>
       </div>
-      <input type="file" id="gpxIn" accept=".gpx,application/gpx+xml,text/xml" hidden>
+      <input type="file" id="gpxIn" hidden>
       <div id="rOut"></div>
       <div class="sec"><h3>Saved routes</h3><div class="rlist" id="rSaved"></div></div>
       <div class="sec"><h3>Ski tours nearby</h3><div class="rlist" id="tourList"></div></div>
@@ -148,7 +148,7 @@
 <div id="sos" class="modal" role="dialog" aria-modal="true" aria-label="Emergency"></div>
 <div id="toast" role="status"></div>
 
-<script src="vendor/maplibre-gl.js?v=26"></script><script src="vendor/vt.js?v=26"></script>
-<script src="js/dict2.js?v=26"></script><script src="js/dict.js?v=26"></script><script src="js/core.js?v=26"></script><script src="js/dem.js?v=26"></script><script src="js/data.js?v=26"></script><script src="js/places.js?v=26"></script><script src="js/map.js?v=26"></script><script src="js/conditions.js?v=26"></script><script src="js/studio.js?v=26"></script><script src="js/analyze.js?v=26"></script><script src="js/plan.js?v=26"></script><script src="js/play.js?v=26"></script><script src="js/search.js?v=26"></script><script src="js/field.js?v=26"></script><script src="js/ui.js?v=26"></script>
+<script src="vendor/maplibre-gl.js?v=27"></script><script src="vendor/vt.js?v=27"></script>
+<script src="js/dict2.js?v=27"></script><script src="js/dict.js?v=27"></script><script src="js/core.js?v=27"></script><script src="js/dem.js?v=27"></script><script src="js/data.js?v=27"></script><script src="js/places.js?v=27"></script><script src="js/map.js?v=27"></script><script src="js/conditions.js?v=27"></script><script src="js/studio.js?v=27"></script><script src="js/analyze.js?v=27"></script><script src="js/plan.js?v=27"></script><script src="js/play.js?v=27"></script><script src="js/search.js?v=27"></script><script src="js/field.js?v=27"></script><script src="js/ui.js?v=27"></script>
 </body>
 </html>
