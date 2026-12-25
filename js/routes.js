@@ -84,9 +84,12 @@ function readPack(o) {
 }
 
 /* ---------- received: look first, then save ---------- */
-let INBOX = null; const inOpen = new Set();
+let INBOX = null; const inOpen = new Set(), fromLinks = new WeakSet(); /* lines that came from a link: saving them needs an account */
+const needAcct = fn => window.Acct ? Acct.need(fn) : fn();
+/* a route opened from a link never replaces one of your own with the same name */
+function saveLinked() { const x = {name: R.name, g: '', zone: S.zone, coords: R.coords, meta: R.meta}; needAcct(() => importRoutes([x])); }
 async function loadPack() {
-  try { const L = readPack(await inflate(location.hash.slice(3))); if (!L.length) throw 0; INBOX = {L, sel: new Set(L.keys())}; } catch (e) { toast("Couldn't open that shared route"); return; }
+  try { const L = readPack(await inflate(location.hash.slice(3))); if (!L.length) throw 0; INBOX = {L, sel: new Set(L.keys())}; L.forEach(r => fromLinks.add(r.coords)); } catch (e) { toast("Couldn't open that shared route"); return; }
   inOpen.clear(); if (new Set(INBOX.L.map(r => r.g)).size === 1) inOpen.add(INBOX.L[0].g);
   setTab('route'); setSheet('mid'); showRoutes(INBOX.L, 0); renderInbox(); $('body').scrollTop = 0;
 }
@@ -94,7 +97,7 @@ function closeInbox() { INBOX = null; if (location.hash.startsWith('#p=')) histo
 function renderInbox() {
   const el = $('rIn'); $('p-route').classList.toggle('hasIn', !!INBOX); if (!INBOX) { el.innerHTML = ''; return; }
   const {L, sel} = INBOX;
-  el.innerHTML = `<div class="sec"><h2>${esc(t('{n} routes shared with you', {n: L.length}))}</h2><p class="muted">${esc(t('Tap a route to check it, or save them to keep them on this device.'))}</p><div class="btns"><button class="btn pri" id="inSave"></button><button class="btn" id="inNo">${esc(t('Not now'))}</button></div><div class="rlist">${listHTML(L, 'in', sel, inOpen)}</div></div>`;
-  wireList(el, L, sel, inOpen, () => { $('inSave').textContent = sel.size === L.length ? t('Save all') : t(sel.size === 1 ? 'Save 1 route' : 'Save {n} routes', {n: sel.size}); $('inSave').disabled = !sel.size; });
-  $('inSave').onclick = () => { if (importRoutes(L.filter((r, i) => sel.has(i)))) closeInbox(); }; $('inNo').onclick = closeInbox;
+  el.innerHTML = `<div class="sec"><h2>${esc(t('{n} routes shared with you', {n: L.length}))}</h2><p class="muted">${esc(t('Tap a route to check it, or save them to keep them on this device.'))}</p><p class="needacct">${esc(t('To save, create an account or sign in first.'))}</p><div class="btns"><button class="btn pri" id="inSave"></button><button class="btn" id="inNo">${esc(t('Not now'))}</button></div><div class="rlist">${listHTML(L, 'in', sel, inOpen)}</div></div>`;
+  wireList(el, L, sel, inOpen, () => { $('inSave').textContent = window.Acct && document.body.classList.contains('signedout') ? t('Create account to save') : sel.size === L.length ? t('Save all') : t(sel.size === 1 ? 'Save 1 route' : 'Save {n} routes', {n: sel.size}); $('inSave').disabled = !sel.size; });
+  $('inSave').onclick = () => needAcct(() => { if (importRoutes(L.filter((r, i) => sel.has(i)))) closeInbox(); }); $('inNo').onclick = closeInbox;
 }

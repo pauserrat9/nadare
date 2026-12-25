@@ -14,12 +14,27 @@
     'Check your email to reset the password.': ['Revisa tu correo para cambiar la contraseña.', 'Revisa el correu per canviar la contrasenya.', 'パスワード再設定のメールを確認してください。'], 'Wrong email or password.': ['Correo o contraseña incorrectos.', 'Correu o contrasenya incorrectes.', 'メールまたはパスワードが違います。'],
     'That email already has an account.': ['Ese correo ya tiene una cuenta.', 'Aquest correu ja té un compte.', 'このメールは登録済みです。'], 'Use a password of 6 characters or more.': ['Usa una contraseña de 6 caracteres o más.', 'Fes servir una contrasenya de 6 caràcters o més.', 'パスワードは6文字以上にしてください。'],
     'Could not sign in. Try again.': ['No se pudo iniciar sesión. Inténtalo de nuevo.', "No s'ha pogut iniciar la sessió. Torna-ho a provar.", 'ログインできませんでした。もう一度お試しください。'], 'Could not send. Check your signal and try again.': ['No se pudo enviar. Comprueba la cobertura.', "No s'ha pogut enviar. Comprova la cobertura.", '送信できませんでした。電波を確認してください。'],
-    'Could not sync your routes.': ['No se pudieron sincronizar las rutas.', "No s'han pogut sincronitzar les rutes.", 'ルートを同期できませんでした。'], 'Enter a valid email.': ['Escribe un correo válido.', 'Escriu un correu vàlid.', '正しいメールアドレスを入力してください。']
+    'Could not sync your routes.': ['No se pudieron sincronizar las rutas.', "No s'han pogut sincronitzar les rutes.", 'ルートを同期できませんでした。'], 'Create an account first': ['Primero crea una cuenta', 'Primer crea un compte', 'まずアカウントを作成してください'], 'To save routes someone sent you, create an account or sign in. They are saved right after.': ['Para guardar rutas que te han enviado, crea una cuenta o inicia sesión. Se guardan justo después.', "Per desar rutes que t'han enviat, crea un compte o inicia la sessió. Es desen just després.", '共有されたルートを保存するには、アカウントを作成するかログインしてください。その後すぐに保存されます。'],
+    'To save, create an account or sign in first.': ['Para guardar, primero crea una cuenta o inicia sesión.', 'Per desar, primer crea un compte o inicia la sessió.', '保存するには、まずアカウントを作成するかログインしてください。'], 'Create account to save': ['Crear cuenta para guardar', 'Crea un compte per desar', 'アカウントを作成して保存'],
+    'No connection. Create an account when you have signal, then save.': ['Sin conexión. Crea una cuenta cuando tengas cobertura y guarda después.', 'Sense connexió. Crea un compte quan tinguis cobertura i desa després.', '接続がありません。電波のある場所でアカウントを作成してから保存してください。'],
+    'Enter a valid email.': ['Escribe un correo válido.', 'Escriu un correu vàlid.', '正しいメールアドレスを入力してください。']
   });
 
   const VER = '13.5.1', CDN = m => `https://www.gstatic.com/firebasejs/${VER}/firebase-${m}.js`;
   const KEY = 'nadare.routes', BASE = 'nadare.sync';
   let A, F, auth, db, user = null, remote = null, inbox = [], stops = [], applying = false, emailOpen = false, sending = null;
+
+  /* Saving something that came from a link needs an account. Acct.need(fn) runs fn now if signed in, otherwise shows sign-in and runs it afterwards.
+     Someone who signed in before counts as signed in without signal; their routes sync later. */
+  let pending = null, off = false, isReady; const ready = new Promise(ok => isReady = ok);
+  const isIn = () => !!user || !!ls.get('nadare.sync', {}).uid;
+  function known() { document.body.classList.toggle('signedout', !isIn()); isReady(); renderInbox(); }
+  window.Acct = {in: isIn, async need(fn) {
+    await ready; if (isIn()) return fn();
+    if (off) return toast('No connection. Create an account when you have signal, then save.');
+    pending = fn; render(); openModal('me');
+  }};
+  meBtn.addEventListener('click', () => { if (pending) { pending = null; render(); } });
 
   const sec = $('acct'); sec.className = 'sec';
   const box = document.createElement('div'); box.className = 'modal'; box.id = 'msend'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
@@ -109,7 +124,7 @@
   function render() {
     $('bme').classList.toggle('news', inbox.length > 0); renderMe();
     if (!user) {
-      sec.innerHTML = `<h3>${T('Account')}</h3><p class="small muted">${T('Sign in to see your routes on any device and send them to friends.')}</p>
+      sec.innerHTML = `${pending ? `<div class="alert hot needmsg">${ic('route')}<div><b>${T('Create an account first')}</b>${T('To save routes someone sent you, create an account or sign in. They are saved right after.')}</div></div>` : `<h3>${T('Account')}</h3><p class="small muted">${T('Sign in to see your routes on any device and send them to friends.')}</p>`}
         <div class="btns"><button class="btn pri" id="aGoogle">${T('Continue with Google')}</button>${emailOpen ? '' : `<button class="btn" id="aMail">${T('Use email instead')}</button>`}</div>
         ${emailOpen ? `<form id="aForm"><label>${T('Email')}<input type="email" id="aEmail" autocomplete="username" required></label><label>${T('Password')}<input type="password" id="aPass" autocomplete="current-password" required></label>
         <div class="btns"><button class="btn pri" type="submit">${T('Sign in')}</button><button class="btn" type="button" id="aNew">${T('Create account')}</button></div><button class="lnk" type="button" id="aReset">${T('Forgot password')}</button></form>` : ''}`;
@@ -162,10 +177,13 @@
     try {
       const [app, a, f] = await Promise.all([import(CDN('app')), import(CDN('auth')), import(CDN('firestore'))]);
       A = a; F = f; const fb = app.initializeApp(window.FIREBASE); auth = A.getAuth(fb); db = F.getFirestore(fb); auth.languageCode = LANG;
-    } catch (e) { console.warn('Accounts unavailable (offline?)', e); sec.remove(); return; }
+    } catch (e) { console.warn('Accounts unavailable (offline?)', e); off = true; sec.remove(); known(); return; }
     A.onAuthStateChanged(auth, u => {
       const owner = ls.get(BASE, {}).uid; if (owner && (!u || u.uid !== owner)) forget();
-      user = u; emailOpen = false; listen(); render();
+      user = u; emailOpen = false;
+      const go = pending; if (u) pending = null;
+      listen(); render(); known();
+      if (u && go && $('me').classList.contains('open')) { closeModal('me'); go(); }
     });
   })();
 })();

@@ -43,7 +43,7 @@ async function inflate(code){let b=ub64u(code.slice(1));if(code[0]==='z')b=new U
 let fromLink=false;
 async function loadShared(){if(location.hash.startsWith('#p='))return loadPack();if(!location.hash.startsWith('#r='))return;try{const r=await unpackRoute(location.hash.slice(3));
     if(r.zone&&ZONES.some(z=>z.id===r.zone)&&r.zone!==S.zone){S.zone=r.zone;save();refresh();if(MAPOK)drawTours()}
-    if(r.meta.start)$('tpStart').value=r.meta.start;fromLink=true;await analyze(r.coords,r.name,false,r.meta);toast('Shared route loaded')}
+    if(r.meta.start)$('tpStart').value=r.meta.start;fromLink=true;fromLinks.add(r.coords);await analyze(r.coords,r.name,false,r.meta);toast('Shared route loaded')}
   catch(e){toast("Couldn't open that shared route")}}
 
 /* ---------- game plan ---------- */

@@ -59,7 +59,7 @@ function terrainCard(TC,total,dist){if(!TC)return '';
 function routeHTML(R,x){const tot=R.total,EL=R.elev.filter(e=>!isNaN(e));return `
  <div class="sec"><div class="verd" style="background:${VC[x.v]};color:${VI[x.v]}"><h2>${esc(t(x.head))}</h2>${x.why.length?`<ul>${x.why.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`:`<p style="margin-top:6px">${esc(t('No steep slopes on or above the route.'))}</p>`}</div>
   <div class="btns" style="margin-top:12px"><button class="btn pri" id="rPlan">${ic('clock')}${esc(t('Game plan'))}</button><button class="btn" id="rPlay">${ic('play')}${esc(t('Play route'))}</button></div></div>
- <div class="sec"><div style="display:flex;gap:8px;margin-bottom:16px"><input type="text" id="rName" value="${esc(R.name)}" aria-label="${esc(t('Route name'))}"><button class="btn" id="rSave">${esc(t('Save'))}</button></div>
+ <div class="sec"><div style="display:flex;gap:8px;margin-bottom:16px"><input type="text" id="rName" value="${esc(R.name)}" aria-label="${esc(t('Route name'))}"><button class="btn" id="rSave">${esc(t('Save'))}</button></div>${fromLinks.has(R.coords)?`<p class="needacct" style="margin:-6px 0 16px">${esc(t('To save, create an account or sign in first.'))}</p>`:''}
   <div class="kv"><div><b>${fmt(tot/1000,1)}</b><span>km</span></div><div><b>+${fmt(R.up)}</b><span>${esc(t('m up · {d} down',{d:fmt(R.dn)}))}</span></div><div><b>${hm(R.hrs)}</b><span>${esc(t('moving time'))}</span></div><div><b>${fmt(R.maxS)}°</b><span>${esc(t('max slope'))}</span></div><div><b>${fmt(Math.max(...EL))}</b><span>${esc(t('m high point'))}</span></div><div><b style="font-size:16px;line-height:24px">${esc(t(['','Simple','Challenging','Complex'][R.ates]))}</b><span>${esc(t('terrain (ATES-style)'))}</span></div></div></div>
  ${R.meta&&R.meta.desc?`<div class="sec"><h3>${esc(t('Notes'))}</h3><p>${esc(R.meta.desc)}</p></div>`:''}
  <div class="sec"><h3>${esc(t('Profile'))}</h3><svg class="prof" id="prof"></svg><div class="small muted" id="profTip">${esc(t('Drag to find a point on the map. Red line on top: steep slopes above you.'))}</div><div class="dist">${x.bins.map((b,i)=>x.bdist[i]?`<span style="width:${x.bdist[i]/tot*100}%;background:${b[2]}"></span>`:'').join('')}</div><div class="dl">${x.bins.map((b,i)=>x.bdist[i]>1?`<span><i style="background:${b[2]}"></i>${b[3]} ${fmt(x.bdist[i]/tot*100)}%</span>`:'').join('')}</div></div>
@@ -139,7 +139,7 @@ async function analyze(coords,name,quiet,meta){
   $('rOut').innerHTML=routeHTML(R,{why,head,v,DP,rf1,rf2,rf3,aspD,bins,bdist});
   $('rEmpty').style.display='none';$('rOut').classList.toggle('enter',!quiet);
   drawProfile();
-  $('rSave').onclick=()=>{R.name=$('rName').value||R.name;saveRoute()};
+  $('rSave').onclick=()=>{R.name=$('rName').value||R.name;fromLinks.has(R.coords)?saveLinked():saveRoute()};
   if(PB.open){$('hudName').textContent=R.name;PB.d=Math.min(PB.d,R.total);pbUpdate(false)}
   $('rPlay').onclick=()=>pbOpen();$('rGpx').onclick=exportGpx;$('rEdit').onclick=()=>startDraw(R.meta.ed||edFromCoords(R.coords,R.meta.modes));$('rPlan').onclick=openPlan;$('rShare').onclick=()=>shareRoute(R);
   $('rClear').onclick=()=>{pbClose();R=null;rwMk.forEach(m=>m.remove());rwMk=[];$('rOut').innerHTML='';$('rEmpty').style.display='';setRouteData(FC());setSrc('hl',FC());updatePlan()};

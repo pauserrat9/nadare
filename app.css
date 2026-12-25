@@ -213,3 +213,4 @@ label.ritem{cursor:pointer;color:var(--ink);font-size:inherit}.ritem span.ck{fle
 .selbar{position:sticky;bottom:calc(-24px - var(--safe-b));display:flex;align-items:center;gap:12px;margin:0 -16px;padding:12px 16px calc(12px + var(--safe-b));background:var(--surf);border-top:1px solid var(--line)}.selbar span{flex:1;font-weight:600}
 .hasIn #rEmpty{display:none!important}#rIn .sec{border-top:0}#rOut:not(:empty)+#rIn:not(:empty) .sec{border-top:1px solid var(--line)}#rIn .rlist{margin-top:14px}
 #rPick[hidden]{display:none}
+.needacct{display:none;font-weight:600}.signedout .needacct{display:block}#rIn .needacct{margin:-6px 0 14px}.needmsg{margin-bottom:14px}
